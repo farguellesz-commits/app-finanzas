@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FINANZAS V21.26</title>
+    <title>FINANZAS V21.27</title>
     
     <link rel="manifest" href="https://farguellesz-commits.github.io/app-finanzas/manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -50,7 +50,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.26</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.27</h1>
                 <p id="mes-header" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -955,29 +955,74 @@ function importarDatosExcel(e) {
             renderHuchas(); // <-- AÑADIDO PARA REFRESCAR LA PANTALLA
         }
 
+       function getAnioActivoCfg() {
+            const p = typeof mesSeleccionado !== 'undefined' ? String(mesSeleccionado) : new Date().getFullYear().toString();
+            const m = p.match(/\d{4}/);
+            return m ? m[0] : new Date().getFullYear().toString();
+        }
+
+        function clonarPresupuestosAnioAnterior() {
+            const anioDestino = getAnioActivoCfg();
+            const anioOrigen = String(parseInt(anioDestino) - 1);
+            const origen = db.config.filter(c => (c.anio || '2026') === anioOrigen);
+            if (origen.length === 0) return notificar(`No hay presupuestos en ${anioOrigen} para copiar`);
+            if (!confirm(`¿Copiar los ${origen.length} presupuestos de ${anioOrigen} al año ${anioDestino}?`)) return;
+
+            origen.forEach((c, idx) => {
+                db.config.push({
+                    id: Date.now() + idx,
+                    anio: anioDestino,
+                    tipo: c.tipo,
+                    categoria: c.categoria,
+                    concepto: c.concepto,
+                    importe: c.importe,
+                    extra: c.extra || false
+                });
+            });
+            save();
+            renderPresupuestos();
+            if (typeof renderControl === 'function') renderControl();
+            notificar(`Presupuestos ${anioDestino} creados`);
+        }
+
         function guardarConfig() {
+            const anioActivo = getAnioActivoCfg();
             const t=document.getElementById('cfg-tipo').value; const c=document.getElementById('cfg-cat').value.trim().toUpperCase(); const co=document.getElementById('cfg-con').value.trim().toUpperCase(); const i=parseFloat(document.getElementById('cfg-imp').value)||0; const extra = document.getElementById('cfg-extra').checked;
             if(!c) return notificar("Falta categoría");
-            if(idEditandoCfg) { const cfg = db.config.find(x => x.id === idEditandoCfg); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; } notificar("Actualizado"); } else { db.config.push({id:Date.now(), tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); notificar("Creado"); }
+            if(idEditandoCfg) { const cfg = db.config.find(x => x.id === idEditandoCfg); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; if(!cfg.anio) cfg.anio=anioActivo; } notificar("Actualizado"); } else { db.config.push({id:Date.now(), anio:anioActivo, tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); notificar("Creado"); }
             cancelarEditCfg(); save();
         }
         function editarCfg(id) { const c = db.config.find(x => x.id === id); if(!c) return; idEditandoCfg = id; document.getElementById('cfg-tipo').value = c.tipo; document.getElementById('cfg-cat').value = c.categoria; document.getElementById('cfg-con').value = c.concepto; document.getElementById('cfg-imp').value = c.importe; document.getElementById('cfg-extra').checked = c.extra || false; document.getElementById('btn-save-cfg').innerText = "Actualizar"; document.getElementById('btn-cancel-cfg').classList.remove('hidden'); }
         function cancelarEditCfg() { idEditandoCfg = null; document.getElementById('cfg-cat').value = ""; document.getElementById('cfg-con').value = ""; document.getElementById('cfg-imp').value = ""; document.getElementById('cfg-extra').checked = false; document.getElementById('btn-save-cfg').innerText = "Guardar Presupuesto"; document.getElementById('btn-cancel-cfg').classList.add('hidden'); }
 
-       function renderPresupuestos() {
+        function renderPresupuestos() {
             const list = document.getElementById('lista-presupuestos');
             if(!list) return;
 
-            // 1. Agrupamos los conceptos por Tipo y Categoría
+            const anioActivo = getAnioActivoCfg();
+            const configsAnio = db.config.filter(c => (c.anio || '2026') === anioActivo);
+
+            if (configsAnio.length === 0) {
+                const anioPrevio = String(parseInt(anioActivo) - 1);
+                const hayPrevio = db.config.some(c => (c.anio || '2026') === anioPrevio);
+                list.innerHTML = `
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-center space-y-3">
+                        <p class="text-xs font-bold text-slate-500">No hay presupuestos configurados para ${anioActivo}</p>
+                        ${hayPrevio ? `<button onclick="clonarPresupuestosAnioAnterior()" class="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-xl text-[10px] font-black uppercase shadow hover:bg-indigo-700 transition-colors"><i class="fas fa-copy mr-1.5"></i> Clonar presupuestos de ${anioPrevio} a ${anioActivo}</button>` : ''}
+                    </div>`;
+                return;
+            }
+
+            // 1. Agrupamos los conceptos por Tipo y Categoría del año activo
             const grupos = {};
-            db.config.forEach(c => {
+            configsAnio.forEach(c => {
                 const catNombre = c.categoria.trim().toUpperCase();
                 const key = c.tipo + '_' + catNombre; 
                 if(!grupos[key]) { grupos[key] = { tipo: c.tipo, nombre: catNombre, items: [] }; }
                 grupos[key].items.push(c);
             });
 
-            let html = '';
+            let html = `<p class="text-[10px] font-black text-indigo-500 uppercase tracking-wider mb-2">Presupuestos activos: Año ${anioActivo}</p>`;
             
             // 2. Dibujamos la lista limpia y sin cálculos
             Object.keys(grupos).sort().forEach(key => {
@@ -1051,33 +1096,39 @@ function importarDatosExcel(e) {
                 });
             }
 
-          const ctxEverest = document.getElementById('chartEverest');
-            if(ctxEverest) {
-                const mesesTotales = [...new Set(db.movs.map(m => m.fecha.slice(0,7)))].sort();
-                const labelsEverest = []; const dataEverest = [];
-                let runningWealth = 0;
+         const ctxEverest = document.getElementById('chartEverest');
+        if(ctxEverest) {
+            const anioVista = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.split('-')[1] : mesSeleccionado.split('-')[0];
+            
+            // Función auxiliar para calcular el impacto patrimonial de cada movimiento
+            const impactoPatrimonio = (m) => {
+                if (m.tipo === 'Ingreso') return parseFloat(m.valor || 0);
+                if (m.tipo === 'Gasto') {
+                    if (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION'))) {
+                        return parseFloat(m.valor || 0);
+                    }
+                    return -parseFloat(m.valor || 0);
+                }
+                return 0;
+            };
 
-                mesesTotales.forEach(mes => {
-                    db.movs.filter(m => m.fecha.startsWith(mes)).forEach(m => {
-                        if (m.tipo === 'Ingreso') {
-                            runningWealth += m.valor;
-                       } else if (m.tipo === 'Gasto') {
-                         let isConsumption = true;
+            // 1. Arrastre inicial: sumamos toda la riqueza acumulada de años ANTERIORES al año seleccionado
+            let runningWealth = db.movs
+                .filter(m => m.fecha && m.fecha.slice(0, 4) < anioVista)
+                .reduce((acc, m) => acc + impactoPatrimonio(m), 0);
 
-            // Condición Blindada: sumamos la inversión como ACTIVO al patrimonio
-            if (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION'))) {
-                isConsumption = false;
-                runningWealth += m.valor;
-            }
+            // 2. Meses del año seleccionado en la cabecera
+            const mesesAnio = [...new Set(db.movs.filter(m => m.fecha && m.fecha.startsWith(anioVista)).map(m => m.fecha.slice(0, 7)))].sort();
+            const labelsEverest = [];
+            const dataEverest = [];
 
-            if (isConsumption) {
-                runningWealth -= m.valor;
-            }
-        }
-                    });
-                    labelsEverest.push(mes.slice(5,7) + '/' + mes.slice(2,4));
-                    dataEverest.push(runningWealth);
+            mesesAnio.forEach(mes => {
+                db.movs.filter(m => m.fecha && m.fecha.startsWith(mes)).forEach(m => {
+                    runningWealth += impactoPatrimonio(m);
                 });
+                labelsEverest.push(mes.slice(5, 7) + '/' + mes.slice(2, 4));
+                dataEverest.push(runningWealth);
+            });
 
                 if(charts.everest) charts.everest.destroy();
                 charts.everest = new Chart(ctxEverest, {
@@ -1144,7 +1195,7 @@ function importarDatosExcel(e) {
                     const colorBorde = esIngreso ? 'border-emerald-500' : 'border-rose-500';
                     const tipoConfig = esIngreso ? 'Ingreso' : 'Gasto';
 
-                    const conceptosConfig = db.config ? db.config.filter(c => c.tipo === tipoConfig) : [];
+                    const conceptosConfig = db.config ? db.config.filter(c => c.tipo === tipoConfig && (c.anio || '2026') === anioActual) : [];
 
                     const grupos = {};
                     conceptosConfig.forEach(cfg => {
@@ -1277,7 +1328,7 @@ function importarDatosExcel(e) {
 
                 const construirFilas = (tipoConfig) => {
                     const esIngreso = tipoConfig === 'Ingreso';
-                    const conceptosConfig = db.config.filter(c => c.tipo === tipoConfig);
+                    const conceptosConfig = db.config.filter(c => c.tipo === tipoConfig && (c.anio || '2026') === anioActual);
                     const grupos = {};
 
                     conceptosConfig.forEach(cfg => {
