@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FINANZAS V21.27</title>
+    <title>FINANZAS V21.28</title>
     
     <link rel="manifest" href="https://farguellesz-commits.github.io/app-finanzas/manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -50,7 +50,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.27</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.28</h1>
                 <p id="mes-header" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -534,7 +534,14 @@ function importarDatosExcel(e) {
         function setTipoMuro(t) { tipoMuro = t; document.querySelectorAll('.btn-tipo').forEach(b => b.classList.remove('active')); document.getElementById('t-'+t).classList.add('active'); actualizarSelectsMuro(); }
         function checkLogic(changed) { const f = document.getElementById('in-fijo'); const e = document.getElementById('in-extra'); if(changed === 'fijo' && f.checked) e.checked = false; if(changed === 'extra' && e.checked) f.checked = false; document.getElementById('label-variable').className = (!f.checked && !e.checked) ? "mt-1 text-center" : "mt-1 text-center hidden"; }
         function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; if(!idEditandoMov) document.getElementById('in-valor').value = ""; }
-        function cargarConceptosMuro() { const cat = document.getElementById('in-cat').value; const cons = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat).sort((a,b)=>a.concepto.localeCompare(b.concepto)); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>` + cons.map(c => `<option value="${c.concepto}">${c.concepto}</option>`).join(''); }
+        function cargarConceptosMuro() {
+            const cat = document.getElementById('in-cat').value;
+            const anioVista = typeof getAnioActivoCfg === 'function' ? getAnioActivoCfg() : '2026';
+            let filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat && (c.anio || '2026') === anioVista);
+            if (filtrados.length === 0) filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat);
+            const consUnicos = [...new Set(filtrados.map(c => c.concepto))].sort((a, b) => a.localeCompare(b));
+            document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>` + consUnicos.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
 
         function guardarRegistro() {
             const val = parseFloat(document.getElementById('in-valor').value); const con = document.getElementById('in-con').value;
@@ -545,8 +552,25 @@ function importarDatosExcel(e) {
         }
         function editarMov(id) { const m = db.movs.find(x => String(x.id) === String(id)); if(!m) return; idEditandoMov = id; document.getElementById('in-fecha').value = m.fecha; document.getElementById('in-valor').value = m.valor; setTipoMuro(m.tipo); document.getElementById('in-cat').value = m.cat; cargarConceptosMuro(); document.getElementById('in-con').value = m.con; document.getElementById('in-nota').value = m.nota || ""; document.getElementById('in-pago').value = m.pago || 'EFECTIVO'; document.getElementById('in-fijo').checked = m.fijo; document.getElementById('in-extra').checked = m.extra; checkLogic('init'); document.getElementById('btn-guardar').innerText = "ACTUALIZAR"; document.getElementById('btn-guardar').className = "w-full bg-emerald-600 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.remove('hidden'); document.getElementById('muro').scrollIntoView({behavior:'smooth'}); }
         function cancelarEdicion() { idEditandoMov = null; document.getElementById('in-valor').value = ""; document.getElementById('in-cat').value = ""; document.getElementById('in-con').innerHTML = ""; document.getElementById('in-nota').value = ""; document.getElementById('in-fijo').checked = false; document.getElementById('in-extra').checked = false; checkLogic('init'); document.getElementById('btn-guardar').innerText = "GUARDAR MOVIMIENTO"; document.getElementById('btn-guardar').className = "w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.add('hidden'); }
-        function clonarFijos() { if(mesSeleccionado.startsWith('AÑO')) return notificar("No disp en Anual"); const d = new Date(mesSeleccionado + "-01"); d.setMonth(d.getMonth() - 1); const mesPasado = d.toISOString().slice(0, 7); const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo); if(!prevs.length) return notificar("Sin fijos mes anterior"); const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo); let c = 0; prevs.forEach(m => { if(!actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1)) { db.movs.push({...m, id: Date.now()+Math.random(), fecha: mesSeleccionado + "-01", nota: ""}); c++; } }); c>0 ? (save(), notificar(`Clonados ${c}`)) : notificar("Nada nuevo"); }
+        function clonarFijos() {
+            if (mesSeleccionado.startsWith('AÑO')) return notificar("No disp en Anual");
+            let [anio, mes] = mesSeleccionado.split('-').map(Number);
+            mes -= 1;
+            if (mes === 0) { mes = 12; anio -= 1; }
+            const mesPasado = `${anio}-${String(mes).padStart(2, '0')}`;
 
+            const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo);
+            if (!prevs.length) return notificar(`Sin fijos en ${mesPasado}`);
+            const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo);
+            let c = 0;
+            prevs.forEach(m => {
+                if (!actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1)) {
+                    db.movs.push({ ...m, id: Date.now() + Math.random(), fecha: mesSeleccionado + "-01", nota: "" });
+                    c++;
+                }
+            });
+            c > 0 ? (save(), notificar(`Clonados ${c}`)) : notificar("Nada nuevo");
+        }        
         function toggleAllBulk(checkbox) {
             const cbs = document.querySelectorAll('.bulk-cb');
             cbs.forEach(cb => cb.checked = checkbox.checked);
