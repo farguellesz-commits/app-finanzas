@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FINANZAS V21.28</title>
+    <title>FINANZAS V21.29</title>
     
     <link rel="manifest" href="https://farguellesz-commits.github.io/app-finanzas/manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -50,7 +50,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.28</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.29</h1>
                 <p id="mes-header" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -183,10 +183,24 @@
             <button onclick="cancelarEdicion()" id="btn-cancelar" class="hidden w-full bg-slate-200 text-slate-500 py-3 rounded-xl font-black text-xs uppercase mt-2">Cancelar Edición</button>
         </div>
 
-        <div class="mb-3">
+       <div class="mb-3">
             <div class="relative">
                 <input type="text" id="search-muro" placeholder="Buscar: Cat, Con, Tipo, Pago..." onkeyup="actualizarUI()" class="w-full !rounded-full shadow-sm border-none bg-white text-sm pl-10 placeholder:text-slate-300 mb-1">
                 <i class="fas fa-search absolute left-4 top-3.5 text-slate-400 text-sm"></i>
+            </div>
+            <!-- Píldoras de filtro rápido -->
+            <div id="pildoras-muro" class="flex items-center gap-1.5 overflow-x-auto py-1.5 hide-scrollbar">
+                <button type="button" onclick="setFiltroRapido('TODOS')" data-filtro="TODOS" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-slate-800 text-white shadow-sm">Todos</button>
+                <button type="button" onclick="setFiltroRapido('FIJOS')" data-filtro="FIJOS" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">Fijos</button>
+                <button type="button" onclick="setFiltroRapido('EXTRAS')" data-filtro="EXTRAS" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">Extras</button>
+                <button type="button" onclick="setFiltroRapido('INVERSION')" data-filtro="INVERSION" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">Inversión</button>
+                <button type="button" onclick="setFiltroRapido('SIN_HUCHA')" data-filtro="SIN_HUCHA" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">Sin Hucha</button>
+                <button type="button" onclick="setFiltroRapido('MAYOR_100')" data-filtro="MAYOR_100" class="pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">> 100 €</button>
+            </div>
+            <!-- Banner de Suma Dinámica al filtrar/buscar -->
+            <div id="suma-dinamica-muro" class="hidden mt-1.5 px-3.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs shadow-sm">
+                <span class="font-bold text-indigo-800"><i class="fas fa-calculator mr-1.5"></i><span id="suma-dinamica-count">0</span> movs.</span>
+                <span id="suma-dinamica-total" class="font-black text-indigo-950">0,00 €</span>
             </div>
             <div class="flex items-center justify-between px-2 mt-2">
                 <label class="flex items-center gap-1.5 cursor-pointer">
@@ -640,8 +654,47 @@ function importarDatosExcel(e) {
             else { movs = mesSeleccionado.startsWith('AÑO') ? db.movs.filter(m => m.fecha.startsWith(mesSeleccionado.split('-')[1])) : db.movs.filter(m => m.fecha.startsWith(mesSeleccionado)); document.getElementById('label-acumulado').innerText = "AÑO COMPLETO"; document.getElementById('label-acumulado').className = mesSeleccionado.startsWith('AÑO') ? "text-[10px] text-yellow-500 font-bold uppercase mt-2" : "hidden"; }
             document.getElementById('btn-clonar').className = (mesSeleccionado.startsWith('AÑO') || isGlobalSearch) ? "hidden" : "w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[10px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors";
             
-            const q = document.getElementById('search-muro').value.toLowerCase(); 
-            if(q) { movs = movs.filter(m => m.con.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q) || (m.nota && m.nota.toLowerCase().includes(q)) || m.pago.toLowerCase().includes(q) || m.tipo.toLowerCase().includes(q)); }
+           window.filtroRapidoMuro = window.filtroRapidoMuro || 'TODOS';
+        if (!window.setFiltroRapido) {
+            window.setFiltroRapido = function(f) {
+                window.filtroRapidoMuro = f;
+                document.querySelectorAll('.pill-muro').forEach(btn => {
+                    const activo = btn.dataset.filtro === f;
+                    btn.className = activo
+                        ? "pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-slate-800 text-white shadow-sm"
+                        : "pill-muro px-3 py-1 rounded-full text-[10px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200";
+                });
+                actualizarUI();
+            };
+        }
+
+        if (window.filtroRapidoMuro === 'FIJOS') movs = movs.filter(m => m.fijo);
+        else if (window.filtroRapidoMuro === 'EXTRAS') movs = movs.filter(m => m.extra);
+        else if (window.filtroRapidoMuro === 'INVERSION') movs = movs.filter(m => m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+        else if (window.filtroRapidoMuro === 'SIN_HUCHA') movs = movs.filter(m => !m.huchaId);
+        else if (window.filtroRapidoMuro === 'MAYOR_100') movs = movs.filter(m => parseFloat(m.valor || 0) > 100);
+
+        const q = document.getElementById('search-muro').value.toLowerCase();
+        if(q) { movs = movs.filter(m => m.con.toLowerCase().includes(q) || m.cat.toLowerCase().includes(q) || (m.nota && m.nota.toLowerCase().includes(q)) || m.pago.toLowerCase().includes(q) || m.tipo.toLowerCase().includes(q)); }
+
+        // Suma dinámica cuando hay texto de búsqueda o alguna píldora activa
+        const panelSuma = document.getElementById('suma-dinamica-muro');
+        if (panelSuma) {
+            if (q || window.filtroRapidoMuro !== 'TODOS') {
+                const totalIng = movs.filter(m => m.tipo === 'Ingreso').reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                const totalGas = movs.filter(m => m.tipo === 'Gasto').reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                const neto = totalIng - totalGas;
+                document.getElementById('suma-dinamica-count').innerText = movs.length;
+                let textoSuma = '';
+                if (totalIng > 0 && totalGas === 0) textoSuma = `+${totalIng.toFixed(2)} €`;
+                else if (totalGas > 0 && totalIng === 0) textoSuma = `-${totalGas.toFixed(2)} €`;
+                else textoSuma = `Ing: ${totalIng.toFixed(2)} € | Gas: ${totalGas.toFixed(2)} € (Neto: ${neto >= 0 ? '+' : ''}${neto.toFixed(2)} €)`;
+                document.getElementById('suma-dinamica-total').innerText = textoSuma;
+                panelSuma.classList.remove('hidden');
+            } else {
+                panelSuma.classList.add('hidden');
+            }
+        }
             
            const checkAll = document.getElementById('check-all');
             if(checkAll) checkAll.checked = false;
@@ -830,35 +883,71 @@ function importarDatosExcel(e) {
         }
         function cancelarEditHucha() { idEditandoHucha = null; document.getElementById('hucha-nombre').value = ""; document.getElementById('hucha-meta').value = ""; document.getElementById('hucha-tipo').value = "AHORRO"; document.getElementById('btn-save-hucha').innerText = "Guardar"; document.getElementById('btn-cancel-hucha').classList.add('hidden'); }
         
+     window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
+function setFiltroHuchas(f) { window.filtroHuchas = f; renderHuchas(); }
+function toggleCerrarHucha(id) {
+    const h = db.huchas.find(x => String(x.id) === String(id));
+    if (!h) return;
+    h.cerrada = !h.cerrada;
+    save();
+    renderHuchas();
+    notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+}
+
+window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
+        function setFiltroHuchas(f) { window.filtroHuchas = f; renderHuchas(); }
+        function toggleCerrarHucha(id) {
+            const h = db.huchas.find(x => String(x.id) === String(id));
+            if (!h) return;
+            h.cerrada = !h.cerrada;
+            save();
+            renderHuchas();
+            notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+        }
+
         function renderHuchas() {
-            const list = document.getElementById('lista-huchas'); let html = '';
-            
-            const primaryMonedero = db.huchas.find(x => x.tipo === 'MONEDERO' && /EFECT|CART|MET[AÁ]L|BILLETERA|CAJA/i.test(x.nombre));
+            const list = document.getElementById('lista-huchas');
+            if (!list) return;
+            const todas = db.huchas || [];
+            const nActivas = todas.filter(x => !x.cerrada).length;
+            const nCerradas = todas.filter(x => x.cerrada).length;
+
+            let html = `
+                <div class="flex gap-2 mb-4 bg-slate-100 p-1 rounded-xl">
+                    <button type="button" onclick="setFiltroHuchas('ACTIVAS')" class="flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${window.filtroHuchas === 'ACTIVAS' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}">Activas (${nActivas})</button>
+                    <button type="button" onclick="setFiltroHuchas('CERRADAS')" class="flex-1 py-1.5 rounded-lg text-[10px] font-black uppercase transition-colors ${window.filtroHuchas === 'CERRADAS' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}">Cerradas (${nCerradas})</button>
+                </div>`;
+
+            const primaryMonedero = todas.find(x => x.tipo === 'MONEDERO' && /EFECT|CART|MET[AÁ]L|BILLETERA|CAJA/i.test(x.nombre));
             const primaryMonederoId = primaryMonedero ? primaryMonedero.id : null;
+            const idsMonederos = todas.filter(x => x.tipo === 'MONEDERO').map(x => x.id);
 
-            // ¡ESTA LÍNEA ES VITAL PARA QUE NO SE QUEDE EN BLANCO!
-            const idsMonederos = db.huchas.filter(x => x.tipo === 'MONEDERO').map(x => x.id);
+            const visibles = todas.filter(h => window.filtroHuchas === 'CERRADAS' ? h.cerrada : !h.cerrada);
 
-            (db.huchas || []).forEach(h => {
-                const isDeuda = h.tipo === 'DEUDA'; const isMonedero = h.tipo === 'MONEDERO'; const isAhorro = h.tipo === 'AHORRO';
-                
-                // V18.11 FIX: Quitada la exclusión !m.huchaId para permitir partida doble perfecta
+            if (visibles.length === 0) {
+                html += `<p class="text-center text-xs text-slate-400 py-8 italic">No hay recipientes en ${window.filtroHuchas === 'CERRADAS' ? 'Cerradas' : 'Activas'}</p>`;
+                list.innerHTML = html;
+                return;
+            }
+
+            visibles.forEach(h => {
+                const isDeuda = h.tipo === 'DEUDA';
+                const isMonedero = h.tipo === 'MONEDERO';
+                const isAhorro = h.tipo === 'AHORRO';
+
                 const movsOfHucha = db.movs.filter(m => {
                     if (m.huchaId == h.id) return true;
-                   // Antes: if (h.id === primaryMonederoId && m.pago === 'EFECTIVO') return true;
                     if (h.id === primaryMonederoId && m.pago === 'EFECTIVO' && (!m.huchaId || !idsMonederos.some(id => id == m.huchaId))) return true;
                     return false;
-                }).sort((a,b)=> new Date(b.fecha)-new Date(a.fecha));
-                
-              let sumAportado = 0, sumGastado = 0;
-                movsOfHucha.forEach(m => { 
+                }).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+                let sumAportado = 0, sumGastado = 0;
+                movsOfHucha.forEach(m => {
                     let isResta = (m.tipo === 'Gasto');
-                    
                     if (m.huchaId == h.id) {
                         if (m.huchaAccion === 'suma') isResta = false;
                         else if (m.huchaAccion === 'resta') isResta = true;
-                        else isResta = (m.tipo === 'Gasto'); 
-                    // ¡AQUÍ ESTÁ LA CORRECCIÓN! Cerramos la llave del if anterior y usamos } else if {
+                        else isResta = (m.tipo === 'Gasto');
                     } else if (h.id === primaryMonederoId && m.pago === 'EFECTIVO' && (!m.huchaId || !idsMonederos.some(id => id == m.huchaId))) {
                         isResta = (m.tipo === 'Gasto');
                     }
@@ -868,8 +957,8 @@ function importarDatosExcel(e) {
                 });
 
                 let colorTema, pct, statsHtml, nombreEtiqueta;
-                
-                if(isDeuda) {
+
+                if (isDeuda) {
                     colorTema = 'red'; nombreEtiqueta = '💳 DEUDA'; pct = h.meta > 0 ? (sumGastado / h.meta) * 100 : 0;
                     statsHtml = `<div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1"><span>Pagado: <b class="text-red-600 text-xs">${sumGastado.toFixed(2)}€</b></span><span>Pendiente: ${h.meta > 0 ? (h.meta - sumGastado).toFixed(2) + '€' : '∞'}</span></div>`;
                 } else if (isAhorro) {
@@ -877,8 +966,8 @@ function importarDatosExcel(e) {
                     colorTema = 'purple'; nombreEtiqueta = '🎯 META'; pct = h.meta > 0 ? (saldoAhorro / h.meta) * 100 : 0;
                     statsHtml = `<div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1"><span>Ahorro: ${sumAportado.toFixed(0)}€</span><span class="text-rose-400">Gastos: ${sumGastado.toFixed(0)}€</span><span>Saldo: <b class="text-purple-600 text-xs">${saldoAhorro.toFixed(2)}€</b> <span class="text-[8px] font-normal text-slate-400">/ ${h.meta > 0 ? h.meta + '€' : '∞'}</span></span></div>`;
                 } else {
-                    let fondoTotal = (h.meta || 0) + sumAportado; 
-                    let saldoReal = fondoTotal - sumGastado; 
+                    let fondoTotal = (h.meta || 0) + sumAportado;
+                    let saldoReal = fondoTotal - sumGastado;
                     colorTema = 'emerald'; nombreEtiqueta = '👝 MONEDERO'; pct = fondoTotal > 0 ? (saldoReal / fondoTotal) * 100 : 0;
                     statsHtml = `<div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1"><span>Fondo: ${fondoTotal.toFixed(0)}€</span><span class="text-rose-400">Gastado: ${sumGastado.toFixed(2)}€</span><span>Saldo: <b class="text-emerald-600 text-xs">${saldoReal.toFixed(2)}€</b></span></div>`;
                 }
@@ -887,27 +976,26 @@ function importarDatosExcel(e) {
                 if (isMonedero || isAhorro) {
                     const gruposMes = {};
                     movsOfHucha.forEach(m => {
-                        const mesKey = m.fecha.slice(0,7);
-                        if(!gruposMes[mesKey]) gruposMes[mesKey] = { aportado: 0, gastado: 0, movs: [] };
-                        
+                        const mesKey = m.fecha.slice(0, 7);
+                        if (!gruposMes[mesKey]) gruposMes[mesKey] = { aportado: 0, gastado: 0, movs: [] };
+
                         let isResta = (m.tipo === 'Gasto');
                         if (m.huchaId == h.id) {
                             if (m.huchaAccion === 'suma') isResta = false;
                             else if (m.huchaAccion === 'resta') isResta = true;
                             else isResta = (m.tipo === 'Gasto');
-                        // Antes: } else if (h.id === primaryMonederoId && m.pago === 'EFECTIVO') {
                         } else if (h.id === primaryMonederoId && m.pago === 'EFECTIVO' && (!m.huchaId || !idsMonederos.some(id => id == m.huchaId))) {
                             isResta = (m.tipo === 'Gasto');
                         }
 
-                        if(isResta) gruposMes[mesKey].gastado += m.valor; else gruposMes[mesKey].aportado += m.valor;
+                        if (isResta) gruposMes[mesKey].gastado += m.valor; else gruposMes[mesKey].aportado += m.valor;
                         gruposMes[mesKey].movs.push({ ...m, _isResta: isResta });
                     });
                     const mesesOrdenados = Object.keys(gruposMes).sort().reverse();
                     if (mesesOrdenados.length > 0) {
                         itemsHtml = mesesOrdenados.map(mes => {
                             const gm = gruposMes[mes];
-                            const mesLabel = `${mes.slice(5,7)}/${mes.slice(0,4)}`;
+                            const mesLabel = `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
                             const movsHtml = gm.movs.map(m => {
                                 let etiquetaEfectivo = (m.pago && m.pago.toUpperCase() === 'EFECTIVO') ? '<span class="bg-emerald-100 text-emerald-700 text-[8px] font-black px-1 py-0.5 rounded ml-2">EFECTIVO</span>' : '';
                                 return `<div class="pl-6 pr-3 py-1.5 border-b border-slate-50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase text-[11px]">${m.con}${m.huchaId != h.id ? '<span class="text-[8px] text-indigo-400 font-bold">(Auto)</span>' : ''}</span><span class="text-slate-400 text-[8px] flex items-center">${m.fecha}${etiquetaEfectivo}</span></div><span class="font-black ${m._isResta ? 'text-rose-500' : 'text-emerald-500'}">${m._isResta ? '-' : '+'}${m.valor.toFixed(2)}€</span></div>`;
@@ -925,9 +1013,10 @@ function importarDatosExcel(e) {
                         return `<div class="pl-4 pr-2 py-2 border-t border-slate-50 bg-slate-50/50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase">${m.con}</span><span class="text-slate-400 flex items-center">${m.fecha} ${etiquetaEfectivo}</span></div><span class="font-black ${isResta ? 'text-rose-500' : 'text-emerald-500'}">${isResta ? '-' : '+'}${m.valor}€</span></div>`;
                     }).join('') : '<p class="text-center text-[9px] text-slate-300 py-2 italic">Sin movimientos</p>';
                 }
-                
-                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-300 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${h.nombre} <span class="text-[8px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2"><button onclick="editarHucha(${h.id}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button onclick="borrarHucha(${h.id}); event.stopPropagation();" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100,pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
-            }); list.innerHTML = html;
+
+                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-300 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${h.nombre} <span class="text-[8px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2.5 items-center"><button type="button" onclick="toggleCerrarHucha('${h.id}'); event.stopPropagation();" title="${h.cerrada ? 'Reabrir hucha' : 'Cerrar/Archivar hucha'}" class="text-slate-400 hover:text-indigo-600"><i class="fas ${h.cerrada ? 'fa-lock-open' : 'fa-archive'}"></i></button><button type="button" onclick="editarHucha(${h.id}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button type="button" onclick="borrarHucha(${h.id}); event.stopPropagation();" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
+            });
+            list.innerHTML = html;
         }
 
         function abrirModalHucha(mId) { 
