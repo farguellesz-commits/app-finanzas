@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FINANZAS V21.29</title>
+    <title>FINANZAS V21.30</title>
     
     <link rel="manifest" href="https://farguellesz-commits.github.io/app-finanzas/manifest.json">
     <meta name="theme-color" content="#1e293b">
@@ -50,7 +50,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.29</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.30</h1>
                 <p id="mes-header" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -1208,86 +1208,211 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false}, tooltip: {enabled: true}, datalabels: {color: '#9f1239', anchor: 'end', align: 'start', formatter: (v) => v.toFixed(0)+'€', font: {size: 10, weight: 'bold'} } }, scales: { x: {display: false}, y: {grid: {display: false}, ticks: {font: {size: 10, weight: 'bold'}}} } }
                 });
             }
-
-         const ctxEverest = document.getElementById('chartEverest');
-        if(ctxEverest) {
+const ctxEverest = document.getElementById('chartEverest');
+        if (ctxEverest) {
             const anioVista = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.split('-')[1] : mesSeleccionado.split('-')[0];
-            
-            // Función auxiliar para calcular el impacto patrimonial de cada movimiento
-            const impactoPatrimonio = (m) => {
-                if (m.tipo === 'Ingreso') return parseFloat(m.valor || 0);
-                if (m.tipo === 'Gasto') {
-                    if (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION'))) {
-                        return parseFloat(m.valor || 0);
-                    }
-                    return -parseFloat(m.valor || 0);
-                }
-                return 0;
-            };
+            const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
 
-            // 1. Arrastre inicial: sumamos toda la riqueza acumulada de años ANTERIORES al año seleccionado
-            let runningWealth = db.movs
+            // 1. Arrastre inicial desde años ANTERIORES al año seleccionado (Liquidez vs. Capital Invertido)
+            let runningLiquidez = 0;
+            let runningInversion = 0;
+
+            db.movs
                 .filter(m => m.fecha && m.fecha.slice(0, 4) < anioVista)
-                .reduce((acc, m) => acc + impactoPatrimonio(m), 0);
+                .forEach(m => {
+                    const val = parseFloat(m.valor || 0);
+                    if (m.tipo === 'Ingreso') {
+                        runningLiquidez += val;
+                    } else if (m.tipo === 'Gasto') {
+                        runningLiquidez -= val;
+                        if (esInv(m)) runningInversion += val;
+                    }
+                });
 
-            // 2. Meses del año seleccionado en la cabecera
+            // 2. Evolución mes a mes dentro del año seleccionado
             const mesesAnio = [...new Set(db.movs.filter(m => m.fecha && m.fecha.startsWith(anioVista)).map(m => m.fecha.slice(0, 7)))].sort();
             const labelsEverest = [];
-            const dataEverest = [];
+            const dataLiquidez = [];
+            const dataInversion = [];
 
             mesesAnio.forEach(mes => {
                 db.movs.filter(m => m.fecha && m.fecha.startsWith(mes)).forEach(m => {
-                    runningWealth += impactoPatrimonio(m);
+                    const val = parseFloat(m.valor || 0);
+                    if (m.tipo === 'Ingreso') {
+                        runningLiquidez += val;
+                    } else if (m.tipo === 'Gasto') {
+                        runningLiquidez -= val;
+                        if (esInv(m)) runningInversion += val;
+                    }
                 });
                 labelsEverest.push(mes.slice(5, 7) + '/' + mes.slice(2, 4));
-                dataEverest.push(runningWealth);
+                dataLiquidez.push(runningLiquidez);
+                dataInversion.push(runningInversion);
             });
 
-                if(charts.everest) charts.everest.destroy();
-                charts.everest = new Chart(ctxEverest, {
-                    type: 'line',
-                    data: { labels: labelsEverest, datasets: [{ label: 'Patrimonio Total', data: dataEverest, borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.2)', fill: true, tension: 0.4 }] },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false}, tooltip: {enabled: true}, datalabels: {display: false} }, scales: { x: {ticks: {font: {size: 8}, maxTicksLimit: 6}}, y: {ticks: {font: {size: 9}, callback: function(value) { return value + '€'; }}} } }
-                });
-            }
-
-            const ctxInteranual = document.getElementById('chartInteranual');
-            if(ctxInteranual) {
-                const currYear = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4,8) : mesSeleccionado.slice(0,4);
-                const prevYear = (parseInt(currYear) - 1).toString();
-                const labelsMeses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-                
-                const dataCurr = Array(12).fill(0); const dataPrev = Array(12).fill(0);
-                
-                db.movs.filter(m => m.tipo === 'Gasto').forEach(m => {
-                    const y = m.fecha.slice(0,4); const mo = parseInt(m.fecha.slice(5,7)) - 1;
-                    if(y === currYear) dataCurr[mo] += m.valor;
-                    if(y === prevYear) dataPrev[mo] += m.valor;
-                });
-
-                if(charts.interanual) charts.interanual.destroy();
-                charts.interanual = new Chart(ctxInteranual, {
-                    type: 'line',
-                    data: { labels: labelsMeses, datasets: [{ label: `Gastos ${currYear}`, data: dataCurr, borderColor: '#3b82f6', tension: 0.3 }, { label: `Gastos ${prevYear}`, data: dataPrev, borderColor: '#cbd5e1', borderDash: [5, 5], tension: 0.3 }] },
-                    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: {position: 'bottom', labels: {boxWidth:10, font:{size:9}}}, tooltip: {enabled: true}, datalabels: {display: false} } }
-                });
-            }
+            if (charts.everest) charts.everest.destroy();
+            charts.everest = new Chart(ctxEverest, {
+                type: 'line',
+                data: {
+                    labels: labelsEverest,
+                    datasets: [
+                        {
+                            label: 'Liquidez',
+                            data: dataLiquidez,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Invertido',
+                            data: dataInversion,
+                            borderColor: '#6366f1',
+                            backgroundColor: 'rgba(99, 102, 241, 0.25)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                footer: function(items) {
+                                    const total = items.reduce((s, it) => s + (it.parsed.y || 0), 0);
+                                    return 'Patrimonio Total: ' + total.toFixed(2) + '€';
+                                }
+                            }
+                        },
+                        datalabels: { display: false }
+                    },
+                    scales: {
+                        x: { ticks: { font: { size: 8 }, maxTicksLimit: 6 } },
+                        y: {
+                            stacked: true,
+                            ticks: { font: { size: 9 }, callback: function(value) { return value + '€'; } }
+                        }
+                    }
+                }
+            });
         }
 
-      // --- INICIO NUEVO MODULO CONTROL POR CONCEPTOS ---
+        const ctxInteranual = document.getElementById('chartInteranual');
+        if (ctxInteranual) {
+            const currYear = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4, 8) : mesSeleccionado.slice(0, 4);
+            const prevYear = (parseInt(currYear) - 1).toString();
+            const labelsMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+
+            const rawCurr = Array(12).fill(0);
+            const hasCurr = Array(12).fill(false);
+            const dataPrev = Array(12).fill(0);
+
+            db.movs.filter(m => m.tipo === 'Gasto' && !esInv(m)).forEach(m => {
+                const y = m.fecha.slice(0, 4);
+                const mo = parseInt(m.fecha.slice(5, 7)) - 1;
+                if (y === currYear) {
+                    rawCurr[mo] += parseFloat(m.valor || 0);
+                    hasCurr[mo] = true;
+                }
+                if (y === prevYear) {
+                    dataPrev[mo] += parseFloat(m.valor || 0);
+                }
+            });
+
+            // Evitamos caída artificial a 0€ en meses futuros aún sin datos del año en curso
+            const ultimoMesConDatos = hasCurr.lastIndexOf(true);
+            const dataCurr = rawCurr.map((val, idx) => idx <= ultimoMesConDatos ? val : null);
+
+            if (charts.interanual) charts.interanual.destroy();
+            charts.interanual = new Chart(ctxInteranual, {
+                type: 'line',
+                data: {
+                    labels: labelsMeses,
+                    datasets: [
+                        { label: `Gasto ${currYear}`, data: dataCurr, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.3, spanGaps: false },
+                        { label: `Gasto ${prevYear}`, data: dataPrev, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } },
+                        tooltip: { enabled: true },
+                        datalabels: { display: false }
+                    },
+                    scales: {
+                        y: { ticks: { font: { size: 9 }, callback: function(value) { return value + '€'; } } }
+                    }
+                }
+            });
+        }
+    }
+// --- INICIO NUEVO MODULO CONTROL POR CONCEPTOS ---
         function renderControl() {
             try {
                 const contenedor = document.getElementById('contenedor-control-presupuestario');
                 if (!contenedor) return;
 
                 const periodoGlobal = typeof mesSeleccionado !== 'undefined' ? String(mesSeleccionado) : new Date().toISOString().slice(0, 7);
-                
-                // 🛡️ NUEVO DETECTOR BLINDADO: Si no es estrictamente formato "YYYY-MM" (ej. 2026-04), es vista anual.
                 const esVistaAnual = !/^\d{4}-\d{2}$/.test(periodoGlobal);
-                
                 const anioMatch = periodoGlobal.match(/\d{4}/);
                 const anioActual = anioMatch ? anioMatch[0] : new Date().getFullYear().toString();
+                const anioAnterior = String(parseInt(anioActual) - 1);
                 const mesActual = esVistaAnual ? null : periodoGlobal.split('-')[1];
+                const periodoAnterior = esVistaAnual ? anioAnterior : `${anioAnterior}-${mesActual}`;
+
+                const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+
+                // --- 1. PANEL DE SALUD FINANCIERA (Tasa Ahorro, Runway, Peso Fijos) ---
+                const movsPeriodo = (db.movs || []).filter(m => m.fecha && (esVistaAnual ? m.fecha.startsWith(anioActual) : m.fecha.startsWith(periodoGlobal)));
+                const ingPeriodo = movsPeriodo.filter(m => m.tipo === 'Ingreso').reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                const gasConsumoPeriodo = movsPeriodo.filter(m => m.tipo === 'Gasto' && !esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                const gasFijosPeriodo = movsPeriodo.filter(m => m.tipo === 'Gasto' && !esInv(m) && m.fijo).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+
+                const tasaAhorro = ingPeriodo > 0 ? (((ingPeriodo - gasConsumoPeriodo) / ingPeriodo) * 100) : 0;
+                const pesoFijos = ingPeriodo > 0 ? ((gasFijosPeriodo / ingPeriodo) * 100) : 0;
+
+                // Liquidez acumulada histórica (Ingresos - Gastos totales, incluyendo salidas a inversión) hasta el cierre del año seleccionado
+                const liquidezActual = (db.movs || [])
+                    .filter(m => m.fecha && m.fecha.slice(0, 4) <= anioActual)
+                    .reduce((acc, m) => acc + (m.tipo === 'Ingreso' ? parseFloat(m.valor || 0) : -parseFloat(m.valor || 0)), 0);
+
+                // Media de gasto mensual de consumo en los meses con actividad del año actual (o año anterior si aún no hay datos)
+                let mesesConGasto = [...new Set((db.movs || []).filter(m => m.fecha && m.fecha.startsWith(anioActual) && m.tipo === 'Gasto' && !esInv(m)).map(m => m.fecha.slice(0, 7)))];
+                let baseGastoRunway = (db.movs || []).filter(m => m.fecha && m.fecha.startsWith(anioActual) && m.tipo === 'Gasto' && !esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                if (mesesConGasto.length === 0) {
+                    mesesConGasto = [...new Set((db.movs || []).filter(m => m.fecha && m.fecha.startsWith(anioAnterior) && m.tipo === 'Gasto' && !esInv(m)).map(m => m.fecha.slice(0, 7)))];
+                    baseGastoRunway = (db.movs || []).filter(m => m.fecha && m.fecha.startsWith(anioAnterior) && m.tipo === 'Gasto' && !esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
+                }
+                const mediaGastoMensual = mesesConGasto.length > 0 ? (baseGastoRunway / mesesConGasto.length) : 0;
+                const mesesRunway = (mediaGastoMensual > 0 && liquidezActual > 0) ? (liquidezActual / mediaGastoMensual) : 0;
+
+                const saludHtml = `
+                    <div class="grid grid-cols-3 gap-2 mb-4">
+                        <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                            <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Tasa Ahorro</p>
+                            <p class="text-sm font-black ${tasaAhorro >= 20 ? 'text-emerald-600' : (tasaAhorro >= 0 ? 'text-amber-500' : 'text-rose-600')} mt-0.5">${tasaAhorro.toFixed(1)}%</p>
+                            <p class="text-[8px] text-slate-400 mt-0.5">Meta ≥ 20%</p>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                            <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Colchón</p>
+                            <p class="text-sm font-black text-indigo-600 mt-0.5">${mesesRunway.toFixed(1)} <span class="text-[9px] font-bold">meses</span></p>
+                            <p class="text-[8px] text-slate-400 mt-0.5">${liquidezActual.toFixed(0)}€ liq.</p>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                            <p class="text-[8px] font-black text-slate-400 uppercase tracking-wider">Peso Fijos</p>
+                            <p class="text-sm font-black ${pesoFijos <= 55 ? 'text-slate-700' : 'text-amber-600'} mt-0.5">${pesoFijos.toFixed(0)}%</p>
+                            <p class="text-[8px] text-slate-400 mt-0.5">${gasFijosPeriodo.toFixed(0)}€ fijos</p>
+                        </div>
+                    </div>`;
 
                 window.toggleCatCtrl = function(catId) {
                     const rows = document.querySelectorAll('.' + catId);
@@ -1302,6 +1427,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     }
                 };
 
+                // --- 2. TABLAS PRESUPUESTARIAS CON COMPARATIVA INTERANUAL ---
                 const generarTablaConceptos = (tipo) => {
                     const esIngreso = tipo === 'ingresos';
                     const colorTexto = esIngreso ? 'emerald' : 'rose';
@@ -1314,7 +1440,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     conceptosConfig.forEach(cfg => {
                         const cat = cfg.categoria.trim().toUpperCase();
                         const con = (cfg.concepto || 'GENERAL').trim().toUpperCase();
-                        if(!grupos[cat]) grupos[cat] = { obj: 0, real: 0, conceptos: [] };
+                        if(!grupos[cat]) grupos[cat] = { obj: 0, real: 0, prev: 0, conceptos: [] };
 
                         const objAnualGuardado = parseFloat(cfg.importe) || parseFloat(cfg.presupuesto) || parseFloat(cfg.valor) || 0;
                         const objPeriodo = esVistaAnual ? objAnualGuardado : (objAnualGuardado / 12);
@@ -1322,33 +1448,53 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                         const realPeriodo = (db.movs || []).filter(m => {
                             const mCat = (m.cat || '').trim().toUpperCase();
                             const mCon = (m.con || 'GENERAL').trim().toUpperCase();
-                            const mTipoOk = m.tipo === tipoConfig;
                             const matchFecha = esVistaAnual ? m.fecha.startsWith(anioActual) : m.fecha.startsWith(periodoGlobal);
-                            return mTipoOk && matchFecha && mCat === cat && mCon === con;
+                            return m.tipo === tipoConfig && matchFecha && mCat === cat && mCon === con;
+                        }).reduce((sum, m) => sum + parseFloat(m.valor || 0), 0);
+
+                        const prevPeriodo = (db.movs || []).filter(m => {
+                            const mCat = (m.cat || '').trim().toUpperCase();
+                            const mCon = (m.con || 'GENERAL').trim().toUpperCase();
+                            const matchFecha = esVistaAnual ? m.fecha.startsWith(anioAnterior) : m.fecha.startsWith(periodoAnterior);
+                            return m.tipo === tipoConfig && matchFecha && mCat === cat && mCon === con;
                         }).reduce((sum, m) => sum + parseFloat(m.valor || 0), 0);
 
                         grupos[cat].obj += objPeriodo;
                         grupos[cat].real += realPeriodo;
-                        grupos[cat].conceptos.push({ nombre: con, objPeriodo, real: realPeriodo });
+                        grupos[cat].prev += prevPeriodo;
+                        grupos[cat].conceptos.push({ nombre: con, objPeriodo, real: realPeriodo, prev: prevPeriodo });
                     });
 
                     let html = `<div class="bg-white p-3 shadow-md rounded-2xl mb-4 border-l-4 ${colorBorde}">
-                                    <h3 class="font-black text-sm text-${colorTexto}-700 mb-2 uppercase tracking-wider">${tipo} (${esVistaAnual ? 'ANUAL' : 'MES ' + mesActual})</h3>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h3 class="font-black text-sm text-${colorTexto}-700 uppercase tracking-wider">${tipo} (${esVistaAnual ? 'ANUAL' : 'MES ' + mesActual})</h3>
+                                        <span class="text-[8px] font-bold text-slate-400 uppercase">Comp. vs ${anioAnterior}</span>
+                                    </div>
                                     <div class="overflow-x-hidden">
                                     <table class="w-full text-left whitespace-nowrap" style="table-layout: fixed;">
                                         <thead class="bg-slate-50 border-b border-slate-100 text-[9px] text-slate-500 uppercase tracking-tight">
                                             <tr>
-                                                <th class="p-1 font-bold w-[45%]">Categoría / Concepto</th>
-                                                <th class="p-1 font-bold text-right w-[20%]">Objetivo</th>
-                                                <th class="p-1 font-bold text-right w-[15%]">Real</th>
-                                                <th class="p-1 font-bold text-right w-[20%]">Desv. (%)</th>
+                                                <th class="p-1 font-bold w-[43%]">Categoría / Concepto</th>
+                                                <th class="p-1 font-bold text-right w-[19%]">Objetivo</th>
+                                                <th class="p-1 font-bold text-right w-[19%]">Real / ${anioAnterior.slice(2)}</th>
+                                                <th class="p-1 font-bold text-right w-[19%]">Desv. (%)</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-50">`;
 
                     let totalObj = 0;
                     let totalReal = 0;
+                    let totalPrev = 0;
                     const catKeys = Object.keys(grupos);
+
+                    const formatYoY = (actual, anterior) => {
+                        if (anterior <= 0 && actual <= 0) return '';
+                        if (anterior <= 0) return `<br><span class="text-[7px] text-slate-400 font-medium">(${anioAnterior.slice(2)}: 0€)</span>`;
+                        const diff = actual - anterior;
+                        const favorable = esIngreso ? (diff >= 0) : (diff <= 0);
+                        const color = diff === 0 ? 'text-slate-400' : (favorable ? 'text-emerald-500' : 'text-rose-500');
+                        return `<br><span class="text-[7px] ${color} font-bold">${diff > 0 ? '+' : ''}${diff.toFixed(0)}€ vs ${anioAnterior.slice(2)}</span>`;
+                    };
 
                     if (catKeys.length === 0) {
                         html += `<tr><td colspan="4" class="p-3 text-center text-slate-400 italic text-xs">No hay conceptos en Ajustes</td></tr>`;
@@ -1357,6 +1503,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                             const g = grupos[cat];
                             totalObj += g.obj;
                             totalReal += g.real;
+                            totalPrev += g.prev;
                             
                             const pctCat = g.obj > 0 ? ((g.real / g.obj) * 100).toFixed(0) : 0;
                             const desvCat = esIngreso ? (g.real - g.obj) : (g.obj - g.real);
@@ -1369,7 +1516,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                                             <i id="icon-${catIdCls}" class="fas fa-chevron-down text-[10px] text-slate-400 transition-transform duration-300" style="transform: rotate(180deg);"></i>
                                         </td>
                                         <td class="p-1 text-right font-bold text-[10px] text-slate-600">${g.obj.toFixed(0)}€</td>
-                                        <td class="p-1 text-right font-bold text-[11px] text-slate-900">${g.real.toFixed(0)}€</td>
+                                        <td class="p-1 text-right font-bold text-[11px] text-slate-900 leading-tight">${g.real.toFixed(0)}€${formatYoY(g.real, g.prev)}</td>
                                         <td class="p-1 text-right font-black text-[10px] ${colorDesvCat} leading-tight">
                                             ${desvCat > 0 ? '+' : ''}${desvCat.toFixed(0)}€ <br>
                                             <span class="text-[8px] text-slate-500 font-medium">(${pctCat}%)</span>
@@ -1388,7 +1535,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                                             <td class="p-1 text-right">
                                                 <span class="font-bold text-[10px] text-slate-600">${c.objPeriodo.toFixed(0)}€</span>
                                             </td>
-                                            <td class="p-1 text-right font-bold text-[10px] text-slate-700">${c.real.toFixed(0)}€</td>
+                                            <td class="p-1 text-right font-bold text-[10px] text-slate-700 leading-tight">${c.real.toFixed(0)}€${formatYoY(c.real, c.prev)}</td>
                                             <td class="p-1 text-right font-bold text-[9px] ${colorDesvCon} leading-tight">
                                                 ${desvCon > 0 ? '+' : ''}${desvCon.toFixed(0)}€ <br>
                                                 <span class="text-[8px] text-slate-400 font-medium">(${pctCon}%)</span>
@@ -1407,7 +1554,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                                  <tr>
                                     <td class="p-2 text-[10px] uppercase">Total ${tipo}</td>
                                     <td class="p-1 text-right text-[11px]">${totalObj.toFixed(0)}€</td>
-                                    <td class="p-1 text-right text-[12px]">${totalReal.toFixed(0)}€</td>
+                                    <td class="p-1 text-right text-[11px] leading-tight">${totalReal.toFixed(0)}€${formatYoY(totalReal, totalPrev)}</td>
                                     <td class="p-1 text-right text-[10px] ${colorTotalDesv} leading-tight">
                                         ${totalDesv > 0 ? '+' : ''}${totalDesv.toFixed(0)}€ <br>
                                         <span class="text-[8px] text-slate-600 font-medium">(${totalPct}%)</span>
@@ -1420,12 +1567,13 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     return html;
                 };
 
-                contenedor.innerHTML = generarTablaConceptos('ingresos') + generarTablaConceptos('gastos');
+                contenedor.innerHTML = saludHtml + generarTablaConceptos('ingresos') + generarTablaConceptos('gastos');
 
             } catch (error) {
                 console.error("Error en renderControl:", error);
             }
         }
+       
         // --- FIN NUEVO MODULO CONTROL POR CONCEPTOS ---
         function exportarControlExcel() {
             try {
