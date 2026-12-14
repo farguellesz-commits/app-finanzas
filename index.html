@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>FINANZAS V21.30</title>
+    <title>FINANZAS V21.31</title>
     
-    <link rel="manifest" href="https://farguellesz-commits.github.io/app-finanzas/manifest.json">
+    <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#1e293b">
     <link rel="apple-touch-icon" href="icon.png">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script> tailwind.config = { darkMode: 'class' } </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha384-PPIZEGYM1v8zp5Py7UjFb79S58UeqCL9pYVnVPURKEqvioPROaVAJKKLzvH2rDnI" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0/dist/chartjs-plugin-datalabels.min.js" integrity="sha384-M00GJNq2IplZCB3+JOJEl2H0un45ODvqJSSnIc4DvG8gPn8RX5ToITFXcv3AvOx5" crossorigin="anonymous"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
     
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; padding-bottom: 110px; -webkit-tap-highlight-color: transparent; }
@@ -44,13 +44,13 @@
 </head>
 <body class="light">
 
-    <div id="toast-container"><div class="toast-msg"><i class="fas fa-check-circle text-emerald-400"></i> <span id="toast-text">Acción realizada</span></div></div>
+    <div id="toast-container"><div class="toast-msg"><i class="fas fa-check-circle text-emerald-400"></i> <span id="toast-text">Acción realizada</span> <button id="toast-undo" onclick="ejecutarDeshacer()" class="hidden" style="display:none;pointer-events:auto;background:#3b82f6;color:white;border:none;border-radius:50px;padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;cursor:pointer;min-height:36px;">Deshacer</button></div></div>
 
     <header class="bg-slate-900 text-white p-4 sticky top-0 z-50 flex justify-between items-center shadow-lg">
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.30</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.31</h1>
                 <p id="mes-header" class="text-[10px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -326,6 +326,13 @@
         <input type="file" id="file-json" class="hidden" accept="*/*" onchange="cargarBackupJSON(event)">
     </div>
 
+    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-6">
+        <p id="info-copia-auto" class="text-[11px] text-slate-600 font-bold mb-2">Todavía no hay copia automática.</p>
+        <button onclick="restaurarCopiaAutomatica()" class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black text-[10px] uppercase shadow hover:bg-blue-700 transition-colors">
+            <i class="fas fa-history mr-2"></i> Restaurar copia automática
+        </button>
+    </div>
+
     <!-- Bloque 3: Zona de Peligro -->
     <p class="text-[10px] font-black text-rose-300 uppercase text-center mb-4 border-t border-slate-200 pt-4">- Zona de Peligro -</p>
     <div class="space-y-2">
@@ -384,11 +391,299 @@
 
     <script>
         if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Error:', err)); }); }
-        Chart.register(ChartDataLabels);
-        const DB_KEY = 'FINANZAS_MASTER_DB_V1'; 
-        let db = JSON.parse(localStorage.getItem(DB_KEY)) || { movs: [], config: [], huchas: [] };
-        
-        db.huchas.forEach(h => { if(!h.tipo) { h.tipo = h.isDeuda ? 'DEUDA' : 'AHORRO'; } });
+        if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') { try { Chart.register(ChartDataLabels); } catch (e) { console.error(e); } }
+        // === FASE1-CORE-INICIO === (lógica pura, probada con Node)
+        function escapeHtml(valor) {
+            return String(valor ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        // Id como argumento seguro dentro de onclick="...": JSON entrecomilla y escapa.
+        function idArg(id) { return escapeHtml(JSON.stringify(String(id))); }
+        function sinAcentos(texto) {
+            return String(texto ?? '').replace(/[ÁÀÄÂÃ]/g, 'A').replace(/[ÉÈËÊ]/g, 'E').replace(/[ÍÌÏÎ]/g, 'I')
+                .replace(/[ÓÒÖÔÕ]/g, 'O').replace(/[ÚÙÜÛ]/g, 'U')
+                .replace(/[áàäâã]/g, 'a').replace(/[éèëê]/g, 'e').replace(/[íìïî]/g, 'i')
+                .replace(/[óòöôõ]/g, 'o').replace(/[úùüû]/g, 'u');
+        }
+        function textoNorm(texto) { return sinAcentos(texto).trim().toUpperCase(); }
+        // Inversión: categoría INVERSION/INVERSIÓN o concepto que la menciona.
+        function esInversion(m) {
+            if (!m) return false;
+            return textoNorm(m.cat ?? m.categoria) === 'INVERSION' || textoNorm(m.con ?? m.concepto).includes('INVERSION');
+        }
+        function esFechaISOValida(fecha) {
+            if (typeof fecha !== 'string') return false;
+            const m = fecha.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return false;
+            const y = Number(m[1]), mes = Number(m[2]), dia = Number(m[3]);
+            if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+            const d = new Date(Date.UTC(y, mes - 1, dia));
+            return d.getUTCFullYear() === y && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+        }
+        function nuevoId() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+            return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+        }
+        function aNumero(valor) {
+            if (typeof valor === 'number') return Number.isFinite(valor) ? valor : NaN;
+            if (typeof valor === 'string' && valor.trim() !== '') { const n = Number(valor.trim().replace(',', '.')); return Number.isFinite(n) ? n : NaN; }
+            return NaN;
+        }
+        function aBooleano(valor) {
+            if (typeof valor === 'boolean') return valor;
+            if (typeof valor === 'number') return valor !== 0;
+            if (typeof valor === 'string') return ['true', 'si', 'sí', '1', 'x'].includes(valor.trim().toLowerCase());
+            return false;
+        }
+        function aTexto(valor) { return valor === null || valor === undefined ? '' : String(valor); }
+        function idUnico(idRaw, usados) {
+            let id = (idRaw === null || idRaw === undefined || String(idRaw).trim() === '') ? nuevoId() : String(idRaw);
+            if (usados.has(id)) id = nuevoId();
+            usados.add(id);
+            return id;
+        }
+        // Valida y normaliza la base de datos. No toca nada fuera: devuelve una copia limpia.
+        // ok=false si la estructura no es reconocible. Los elementos inválidos se descartan y se cuentan.
+        function normalizarDB(raw) {
+            const resultado = { ok: false, db: { movs: [], config: [], huchas: [] }, errores: [], descartados: 0, avisos: [] };
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { resultado.errores.push('El archivo no contiene datos de la app.'); return resultado; }
+            if (!Array.isArray(raw.movs) && !Array.isArray(raw.config) && !Array.isArray(raw.huchas)) {
+                resultado.errores.push('No se reconocen movimientos, presupuestos ni huchas en el archivo.');
+                return resultado;
+            }
+            if (raw.movs !== undefined && !Array.isArray(raw.movs)) { resultado.errores.push('La lista de movimientos está dañada.'); return resultado; }
+            if (raw.config !== undefined && !Array.isArray(raw.config)) { resultado.errores.push('La lista de presupuestos está dañada.'); return resultado; }
+            if (raw.huchas !== undefined && !Array.isArray(raw.huchas)) { resultado.errores.push('La lista de huchas está dañada.'); return resultado; }
+            resultado.ok = true;
+
+            const idsHuchas = new Set();
+            (raw.huchas || []).forEach(h => {
+                if (!h || typeof h !== 'object' || aTexto(h.nombre).trim() === '') { resultado.descartados++; return; }
+                const meta = aNumero(h.meta);
+                let tipo = textoNorm(h.tipo);
+                if (!['AHORRO', 'MONEDERO', 'DEUDA'].includes(tipo)) tipo = h.isDeuda ? 'DEUDA' : 'AHORRO';
+                resultado.db.huchas.push({ ...h, id: idUnico(h.id, idsHuchas), nombre: aTexto(h.nombre), meta: Number.isFinite(meta) ? meta : 0, tipo: tipo, cerrada: aBooleano(h.cerrada) });
+            });
+            const huchasValidas = new Set(resultado.db.huchas.map(h => h.id));
+
+            const idsMovs = new Set();
+            let huerfanos = 0;
+            (raw.movs || []).forEach(m => {
+                if (!m || typeof m !== 'object') { resultado.descartados++; return; }
+                const tipoNorm = textoNorm(m.tipo);
+                const tipo = tipoNorm.startsWith('INGRESO') ? 'Ingreso' : (tipoNorm.startsWith('GASTO') ? 'Gasto' : null);
+                const valor = aNumero(m.valor);
+                if (!tipo || !esFechaISOValida(m.fecha) || !Number.isFinite(valor)) { resultado.descartados++; return; }
+                let huchaId = (m.huchaId === null || m.huchaId === undefined || m.huchaId === '') ? null : String(m.huchaId);
+                let huchaAccion = ['suma', 'resta'].includes(m.huchaAccion) ? m.huchaAccion : null;
+                if (huchaId !== null && !huchasValidas.has(huchaId)) { huchaId = null; huchaAccion = null; huerfanos++; }
+                resultado.db.movs.push({
+                    ...m, id: idUnico(m.id, idsMovs), fecha: m.fecha, tipo: tipo,
+                    cat: aTexto(m.cat ?? m.categoria), con: aTexto(m.con ?? m.concepto),
+                    nota: aTexto(m.nota), valor: valor, pago: aTexto(m.pago) || 'EFECTIVO',
+                    fijo: aBooleano(m.fijo), extra: aBooleano(m.extra), huchaId: huchaId, huchaAccion: huchaAccion
+                });
+            });
+            if (huerfanos > 0) resultado.avisos.push(huerfanos + ' movimiento(s) apuntaban a una hucha que ya no existe y han quedado desvinculados.');
+
+            const idsConfig = new Set();
+            (raw.config || []).forEach(c => {
+                if (!c || typeof c !== 'object') { resultado.descartados++; return; }
+                const tipoNorm = textoNorm(c.tipo);
+                const tipo = tipoNorm.startsWith('INGRESO') ? 'Ingreso' : (tipoNorm.startsWith('GASTO') ? 'Gasto' : null);
+                const categoria = aTexto(c.categoria ?? c.cat);
+                if (!tipo || categoria.trim() === '') { resultado.descartados++; return; }
+                const importe = aNumero(c.importe ?? c.presupuesto ?? c.valor);
+                resultado.db.config.push({
+                    ...c, id: idUnico(c.id, idsConfig), tipo: tipo, categoria: categoria,
+                    concepto: aTexto(c.concepto ?? c.con), importe: Number.isFinite(importe) ? importe : 0,
+                    extra: aBooleano(c.extra), anio: /^\d{4}$/.test(aTexto(c.anio)) ? aTexto(c.anio) : '2026'
+                });
+            });
+            return resultado;
+        }
+        function resumenDB(datos) {
+            const fechas = (datos.movs || []).map(m => m.fecha).filter(esFechaISOValida).sort();
+            return {
+                movimientos: (datos.movs || []).length,
+                huchas: (datos.huchas || []).length,
+                presupuestos: (datos.config || []).length,
+                desde: fechas.length ? fechas[0] : null,
+                hasta: fechas.length ? fechas[fechas.length - 1] : null
+            };
+        }
+        function textoResumenDB(datos) {
+            const r = resumenDB(datos);
+            let texto = r.movimientos + ' movimientos, ' + r.huchas + ' huchas y ' + r.presupuestos + ' presupuestos';
+            if (r.desde) texto += ', del ' + r.desde + ' al ' + r.hasta;
+            return texto;
+        }
+        // Importes en formato español: "1.234,56" -> 1234.56 ; "1.234" -> 1234 ; "1234.56" -> 1234.56
+        function parseImporteES(valor) {
+            if (typeof valor === 'number') return Number.isFinite(valor) ? valor : NaN;
+            if (typeof valor !== 'string') return NaN;
+            let s = valor.trim().replace(/€/g, '').replace(/\s/g, '');
+            if (s === '') return NaN;
+            let negativo = false;
+            if (/^\(.*\)$/.test(s)) { negativo = true; s = s.slice(1, -1); }
+            if (s.startsWith('-')) { negativo = true; s = s.slice(1); }
+            else if (s.startsWith('+')) { s = s.slice(1); }
+            if (s.includes('.') && s.includes(',')) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            } else if (s.includes(',')) {
+                if ((s.match(/,/g) || []).length > 1) return NaN;
+                s = s.replace(',', '.');
+            } else if (s.includes('.')) {
+                if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+                else if ((s.match(/\./g) || []).length > 1) return NaN;
+            }
+            if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
+            const n = Number(s);
+            return Number.isFinite(n) ? (negativo ? -n : n) : NaN;
+        }
+        // Fechas de Excel: serial, objeto Date, ISO (2026-12-01) o española (01/12/2026, 01-12-26).
+        function parseFechaExcel(valor) {
+            if (valor instanceof Date && !isNaN(valor)) {
+                const iso = valor.getFullYear() + '-' + String(valor.getMonth() + 1).padStart(2, '0') + '-' + String(valor.getDate()).padStart(2, '0');
+                return esFechaISOValida(iso) ? iso : null;
+            }
+            if (typeof valor === 'number' && Number.isFinite(valor)) {
+                if (valor < 1 || valor > 2958465) return null;
+                const d = new Date(Math.round((valor - 25569) * 86400 * 1000));
+                const iso = d.toISOString().split('T')[0];
+                return esFechaISOValida(iso) ? iso : null;
+            }
+            if (typeof valor !== 'string') return null;
+            const s = valor.trim();
+            let m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+            if (m) { const iso = m[1] + '-' + m[2] + '-' + m[3]; return esFechaISOValida(iso) ? iso : null; }
+            m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+            if (m) {
+                let anio = m[3];
+                if (anio.length === 2) anio = '20' + anio;
+                const iso = anio + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+                return esFechaISOValida(iso) ? iso : null;
+            }
+            return null;
+        }
+        function claveDuplicado(m) {
+            return [m.fecha, m.tipo, textoNorm(m.cat), textoNorm(m.con), Number(m.valor).toFixed(2)].join('|');
+        }
+        // Semántica de Fernando: la inversión es un gasto extra no disponible,
+        // pero sigue siendo patrimonio (traspaso efectivo -> activo).
+        function calcularTotales(movs) {
+            let ingresos = 0, consumo = 0, inversion = 0;
+            (movs || []).forEach(m => {
+                const v = Number(m.valor) || 0;
+                if (m.tipo === 'Ingreso') ingresos += v;
+                else if (m.tipo === 'Gasto') { if (esInversion(m)) inversion += v; else consumo += v; }
+            });
+            return {
+                ingresos: ingresos, consumo: consumo, inversion: inversion,
+                disponible: ingresos - consumo - inversion,
+                patrimonio: ingresos - consumo
+            };
+        }
+        // === FASE1-CORE-FIN ===
+        const DB_KEY = 'FINANZAS_MASTER_DB_V1';
+        const BACKUP_AUTO_KEY = 'FINANZAS_BACKUP_AUTO_V1';
+        let avisoArranque = null;
+
+        function cargarDB() {
+            let crudo = null;
+            try { crudo = localStorage.getItem(DB_KEY); } catch (e) { avisoArranque = 'No se ha podido leer el almacenamiento del navegador.'; return { movs: [], config: [], huchas: [] }; }
+            if (!crudo) return { movs: [], config: [], huchas: [] };
+            try {
+                const norm = normalizarDB(JSON.parse(crudo));
+                if (!norm.ok) throw new Error(norm.errores.join(' '));
+                if (norm.descartados > 0 || norm.avisos.length > 0) {
+                    // Conservamos el original tal cual antes de seguir con la versión limpia.
+                    try { localStorage.setItem('FINANZAS_DATOS_CORRUPTOS_' + new Date().toISOString(), crudo); } catch (e) { /* sin sitio: seguimos */ }
+                    avisoArranque = 'Se han encontrado datos con algún problema (' + norm.descartados + ' elemento(s) no válido(s)). Se ha guardado una copia del original y la app arranca con el resto de tus datos.';
+                }
+                return norm.db;
+            } catch (e) {
+                try { localStorage.setItem('FINANZAS_DATOS_CORRUPTOS_' + new Date().toISOString(), crudo); } catch (e2) { /* sin sitio */ }
+                avisoArranque = 'Tus datos guardados estaban dañados y no se han podido leer. Se ha conservado una copia del original en el navegador y la app arranca vacía. Si tienes una copia de seguridad (Backup), restáurala desde Ajustes.';
+                return { movs: [], config: [], huchas: [] };
+            }
+        }
+        let db = cargarDB();
+
+        let toastTimer = null;
+        let accionDeshacer = null;
+        function notificar(msg, deshacer) {
+            const t = document.getElementById('toast-container');
+            document.getElementById('toast-text').innerText = msg;
+            const btn = document.getElementById('toast-undo');
+            accionDeshacer = typeof deshacer === 'function' ? deshacer : null;
+            if (btn) { btn.classList.toggle('hidden', !accionDeshacer); btn.style.display = accionDeshacer ? '' : 'none'; }
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { t.classList.remove('show'); accionDeshacer = null; if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; } }, accionDeshacer ? 7000 : 2500);
+        }
+        function ejecutarDeshacer() {
+            const accion = accionDeshacer;
+            accionDeshacer = null;
+            clearTimeout(toastTimer);
+            document.getElementById('toast-container').classList.remove('show');
+            const btn = document.getElementById('toast-undo');
+            if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; }
+            if (accion) accion();
+        }
+
+        function save() {
+            try {
+                localStorage.setItem(DB_KEY, JSON.stringify(db));
+            } catch (e) {
+                alert('⚠️ No se ha podido guardar: el almacenamiento del navegador está lleno o no está disponible.\n\nTus últimos cambios están solo en pantalla y se perderán al cerrar. Descarga ahora una copia de seguridad desde Ajustes (Backup Total) y libera espacio.');
+                return false;
+            }
+            try { actualizarUI(); renderHuchas(); renderPresupuestos(); actualizarInfoCopiaAuto(); } catch (e) { console.error(e); }
+            return true;
+        }
+
+        function guardarCopiaAutomatica(motivo) {
+            try {
+                localStorage.setItem(BACKUP_AUTO_KEY, JSON.stringify({ fecha: new Date().toISOString(), motivo: motivo, datos: db }));
+                actualizarInfoCopiaAuto();
+                return true;
+            } catch (e) {
+                alert('⚠️ No se ha podido guardar la copia automática de seguridad (almacenamiento lleno o no disponible), así que no se ha hecho ningún cambio.\n\nDescarga una copia manual desde Ajustes (Backup Total) y vuelve a intentarlo.');
+                return false;
+            }
+        }
+        function leerCopiaAutomatica() {
+            try {
+                const crudo = localStorage.getItem(BACKUP_AUTO_KEY);
+                if (!crudo) return null;
+                const copia = JSON.parse(crudo);
+                if (!copia || typeof copia !== 'object' || !copia.datos) return null;
+                return copia;
+            } catch (e) { return null; }
+        }
+        function actualizarInfoCopiaAuto() {
+            const el = document.getElementById('info-copia-auto');
+            if (!el) return;
+            const copia = leerCopiaAutomatica();
+            if (!copia) { el.innerText = 'Todavía no hay copia automática. Se guardará sola antes de restaurar, importar o borrar en bloque.'; return; }
+            const fecha = new Date(copia.fecha);
+            const fechaTexto = isNaN(fecha) ? copia.fecha : fecha.toLocaleString('es-ES');
+            el.innerText = 'Última copia automática: ' + fechaTexto + (copia.motivo ? ' (' + copia.motivo + ')' : '') + '. Contiene ' + textoResumenDB(copia.datos) + '.';
+        }
+        function restaurarCopiaAutomatica() {
+            const copia = leerCopiaAutomatica();
+            if (!copia) return alert('Todavía no hay ninguna copia automática guardada.');
+            const norm = normalizarDB(copia.datos);
+            if (!norm.ok || norm.descartados > 0) return alert('La copia automática está dañada y no se ha tocado nada. Restaura una copia manual (Backup) si la tienes.');
+            const fecha = new Date(copia.fecha);
+            const fechaTexto = isNaN(fecha) ? copia.fecha : fecha.toLocaleString('es-ES');
+            if (!confirm('¿Restaurar la copia automática del ' + fechaTexto + '?\n\nContiene ' + textoResumenDB(norm.db) + '.\n\nAntes de hacerlo se guardará tu estado actual como nueva copia automática, para que puedas volver atrás repitiendo esta misma acción.')) return;
+            const anterior = db;
+            if (!guardarCopiaAutomatica('antes de restaurar la copia automática')) return;
+            db = norm.db;
+            if (save()) { actualizarSelectsMuro(); if (typeof renderControl === 'function') renderControl(); notificar('Copia automática restaurada'); }
+            else { db = anterior; actualizarUI(); renderHuchas(); renderPresupuestos(); }
+        }
 
         let tipoMuro = 'Ingreso'; let fechaActual = new Date(); let mesSeleccionado = fechaActual.toISOString().slice(0, 7); let anioActual = fechaActual.getFullYear().toString();
         let idEditandoMov = null; let idEditandoHucha = null; let idEditandoCfg = null; let charts = {}; let movParaHucha = null;
@@ -401,12 +696,33 @@
         function actualizarPantallaCalc() { document.getElementById('calc-pantalla').innerText = calcExpr; }
         function confirmarCalculadora() { if (calcExpr !== "Error" && calcExpr !== "") { try { let finalVal = eval(calcExpr); document.getElementById('in-valor').value = parseFloat(finalVal).toFixed(2); } catch(e) {} } cerrarCalculadora(); }
 
-        function save() { localStorage.setItem(DB_KEY, JSON.stringify(db)); actualizarUI(); renderHuchas(); renderPresupuestos(); }
-        function notificar(msg) { const t=document.getElementById('toast-container'); document.getElementById('toast-text').innerText=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
         
         function descargarBackupJSON() { const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db)); const node = document.createElement('a'); node.setAttribute("href", dataStr); node.setAttribute("download", "Backup_Finanzas_" + new Date().toISOString().slice(0,10) + ".json"); document.body.appendChild(node); node.click(); node.remove(); notificar("Backup Descargado"); }
-        function cargarBackupJSON(e) { const file = e.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = function(e) { try { db = JSON.parse(e.target.result); if(!db.huchas) db.huchas = []; if(!db.config) db.config = []; save(); notificar("Datos Restaurados"); setTimeout(() => location.reload(), 1000); } catch (error) { notificar("Error archivo"); } }; reader.readAsText(file); }
+        function cargarBackupJSON(e) {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                let parsed;
+                try { parsed = JSON.parse(ev.target.result); }
+                catch (error) { return alert('Ese archivo no es una copia de seguridad válida de la app (no se ha podido leer) y no se ha tocado nada. Elige el archivo Backup_Finanzas_...json que descargaste desde Ajustes.'); }
+                const norm = normalizarDB(parsed);
+                if (!norm.ok) return alert('Ese archivo no parece una copia de esta app: ' + norm.errores.join(' ') + '\n\nNo se ha tocado nada.');
+                if (norm.descartados > 0) return alert('La copia contiene ' + norm.descartados + ' elemento(s) con datos no válidos (fechas o importes incorrectos), así que no se ha restaurado nada para no perder información.\n\nSi crees que es tu copia buena, dímelo y la revisamos juntos.');
+                const avisos = norm.avisos.length ? '\n\nAviso: ' + norm.avisos.join(' ') : '';
+                if (!confirm('¿Restaurar esta copia de seguridad?\n\nContiene ' + textoResumenDB(norm.db) + '.\n\nSustituirá tus datos actuales (' + textoResumenDB(db) + '). Antes se guardará una copia automática de lo que tienes ahora, por si quieres volver atrás desde Ajustes.' + avisos)) return;
+                const anterior = db;
+                if (!guardarCopiaAutomatica('antes de restaurar una copia manual')) return;
+                db = norm.db;
+                if (save()) { actualizarSelectsMuro(); if (typeof renderControl === 'function') renderControl(); notificar('Datos restaurados'); }
+                else { db = anterior; actualizarUI(); renderHuchas(); renderPresupuestos(); }
+            };
+            reader.onerror = function() { alert('No se ha podido leer el archivo y no se ha tocado nada.'); };
+            reader.readAsText(file);
+        }
        function exportarExcel(modo = 'TODO') {
+         if (typeof XLSX === 'undefined') return alert('La pieza que genera archivos Excel no se ha podido cargar (¿sin conexión la primera vez?). Conéctate a internet, recarga la app y vuelve a intentarlo.');
          let datos = db.movs || [];
          let nombreArchivo = "Reporte_Completo.xlsx";
 
@@ -436,133 +752,120 @@
 
 function importarDatosExcel(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, {type: 'array'});
-                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(firstSheet);
+    if (typeof XLSX === 'undefined') return alert('La pieza que lee archivos Excel no se ha podido cargar (¿sin conexión la primera vez?). Conéctate a internet, recarga la app y vuelve a intentarlo. No se ha importado nada.');
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        try {
+            const data = new Uint8Array(ev.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
 
-                  // 🔍 NUEVO: Función mejorada para quitar acentos (Respeta la Ñ y quita espacios extra)
-                const limpiarTexto = (texto) => {
-                if (!texto) return '';
-                return String(texto)
-                .toUpperCase()
-                .replace(/[ÁÀÄÂ]/g, 'A')
-                .replace(/[ÉÈËÊ]/g, 'E')
-                .replace(/[ÍÌÏÎ]/g, 'I')
-                .replace(/[ÓÒÖÔ]/g, 'O')
-                .replace(/[ÚÙÜÛ]/g, 'U')
-                .trim(); // Esto elimina los espacios en blanco accidentales
-         };
-                    
-                    let importedCount = 0;
-                    rows.forEach(row => {
-                        let fecha = row['FECHA'] || row['Fecha'] || row['fecha'];
-                        const tipoRaw = row['TIPO'] || row['Tipo'] || row['tipo'];
-                        const catRaw = row['CATEGORIA'] || row['Categoria'] || row['categoría'] || row['CATEGORÍA'] || row['cat'];
-                        const conRaw = row['CONCEPTO'] || row['Concepto'] || row['concepto'] || row['con'];
-                        let importeRaw = row['IMPORTE'] || row['Importe'] || row['importe'] || row['valor'];
-                        const pago = row['PAGO'] || row['Pago'] || row['pago'] || 'EFECTIVO';
-                        const nota = row['DETALLE/NOTA'] || row['NOTA'] || row['Nota'] || row['nota'] || '';
-                        
-                        // 🔍 NUEVO: Leer la columna CLASE
-                        const claseRaw = row['CLASE'] || row['Clase'] || row['clase'] || '';
-
-                        // Limpieza de formato de importe (arregla comas europeas)
-                        if (typeof importeRaw === 'string') importeRaw = importeRaw.replace(',', '.');
-                        const importe = parseFloat(importeRaw);
-
-                        // Formateo de Fecha blindado
-                        if (typeof fecha === 'number') {
-                            const jsDate = new Date(Math.round((fecha - 25569) * 86400 * 1000));
-                            fecha = jsDate.toISOString().split('T')[0];
-                        } else if (typeof fecha === 'string') {
-                            fecha = fecha.trim().replace(/-/g, '/');
-                            if (fecha.includes('/')) {
-                                const partes = fecha.split('/');
-                                if(partes.length === 3) {
-                                    let d = partes[0].padStart(2,'0');
-                                    let m = partes[1].padStart(2,'0');
-                                    let y = partes[2];
-                                    if (y.length === 2) y = "20" + y; // Asume 20xx si dan dos cifras
-                                    fecha = `${y}-${m}-${d}`;
-                                }
-                            }
-                        }
-
-                        // Limpieza de Tipo exacta
-                        let tipo = 'Gasto';
-                        if (tipoRaw && String(tipoRaw).trim().toLowerCase().includes('ingreso')) {
-                            tipo = 'Ingreso';
-                        }
-
-                        // 🔍 NUEVO: Lógica del Traductor de Clase
-                        let isFijo = false;
-                        let isExtra = false;
-                        const claseStr = String(claseRaw).trim().toLowerCase();
-                        
-                        if (claseStr === 'fijo') {
-                            isFijo = true;
-                        } else if (claseStr === 'extra') {
-                            isExtra = true;
-                        } // Si es 'variable' o está vacío, ambas quedan en false.
-
-                        // Limpiamos la categoría y concepto pasándolos por nuestra nueva función
-                        const catLimpia = limpiarTexto(catRaw);
-                        const conLimpia = limpiarTexto(conRaw);
-
-                        if(fecha && tipo && catLimpia && conLimpia && !isNaN(importe)) {
-                            db.movs.push({
-                                id: Date.now().toString() + Math.random().toString().substring(2,8),
-                                fecha: String(fecha).trim(),
-                                tipo: tipo, 
-                                cat: catLimpia, // Guardamos la versión limpia
-                                con: conLimpia, // Guardamos la versión limpia
-                                nota: String(nota).trim(),
-                                valor: importe,
-                                pago: String(pago).trim().toUpperCase(),
-                                fijo: isFijo,  // Asigna el resultado del traductor
-                                extra: isExtra, // Asigna el resultado del traductor
-                                huchaId: null
-                            });
-                            importedCount++;
-                        }
-                    });
-                    if(importedCount > 0) {
-                        save();
-                        notificar(`¡Éxito! ${importedCount} movs importados`);
-                    } else {
-                        notificar("No se encontraron datos válidos. Revisa columnas.");
-                    }
-                } catch (error) {
-                    console.error(error);
-                    notificar("Error al leer el Excel");
+            const limpiarTexto = (texto) => textoNorm(texto);
+            // Cabeceras sin acentos ni mayúsculas: FECHA, CATEGORÍA, cat, valor... valen igual.
+            const campo = (row, nombres) => {
+                for (const clave of Object.keys(row)) {
+                    if (nombres.includes(textoNorm(clave))) return row[clave];
                 }
-                document.getElementById('file-excel').value = "";
+                return undefined;
             };
-            reader.readAsArrayBuffer(file);
+
+            const clavesExistentes = new Set(db.movs.map(claveDuplicado));
+            const idsExistentes = new Set(db.movs.map(m => String(m.id)));
+            const idsHuchas = new Set(db.huchas.map(h => String(h.id)));
+            const nuevos = [];
+            let duplicados = 0, invalidas = 0, vinculosHucha = 0, huchasNoEncontradas = 0;
+            const filasInvalidas = [];
+
+            rows.forEach((row, idx) => {
+                const filaVacia = Object.values(row).every(v => v === '' || v === null || v === undefined);
+                if (filaVacia) return;
+                const fecha = parseFechaExcel(campo(row, ['FECHA']));
+                const tipoNorm = textoNorm(campo(row, ['TIPO']));
+                const tipo = tipoNorm.startsWith('INGRESO') ? 'Ingreso' : (tipoNorm.startsWith('GASTO') ? 'Gasto' : null);
+                const cat = limpiarTexto(campo(row, ['CATEGORIA', 'CAT']));
+                const con = limpiarTexto(campo(row, ['CONCEPTO', 'CON']));
+                const importe = parseImporteES(campo(row, ['IMPORTE', 'VALOR']));
+                if (!fecha || !tipo || !cat || !con || !Number.isFinite(importe)) {
+                    invalidas++;
+                    if (filasInvalidas.length < 5) filasInvalidas.push(idx + 2);
+                    return;
+                }
+                const clase = textoNorm(campo(row, ['CLASE']));
+                let fijo = clase === 'FIJO' || aBooleano(campo(row, ['FIJO']));
+                let extra = clase === 'EXTRA' || aBooleano(campo(row, ['EXTRA']));
+                if (fijo) extra = false;
+                let huchaId = campo(row, ['HUCHAID']);
+                huchaId = (huchaId === undefined || huchaId === null || huchaId === '') ? null : String(huchaId);
+                let huchaAccion = campo(row, ['HUCHAACCION']);
+                huchaAccion = ['suma', 'resta'].includes(huchaAccion) ? huchaAccion : null;
+                if (huchaId !== null) {
+                    if (idsHuchas.has(huchaId)) vinculosHucha++;
+                    else { huchaId = null; huchaAccion = null; huchasNoEncontradas++; }
+                }
+                const mov = {
+                    id: nuevoId(), fecha: fecha, tipo: tipo, cat: cat, con: con,
+                    nota: aTexto(campo(row, ['NOTA', 'DETALLE/NOTA', 'DETALLE'])).trim(),
+                    valor: importe,
+                    pago: textoNorm(campo(row, ['PAGO'])) || 'EFECTIVO',
+                    fijo: fijo, extra: extra, huchaId: huchaId, huchaAccion: huchaAccion
+                };
+                const clave = claveDuplicado(mov);
+                if (clavesExistentes.has(clave)) { duplicados++; return; }
+                clavesExistentes.add(clave);
+                const idArchivo = campo(row, ['ID']);
+                if (idArchivo !== undefined && idArchivo !== null && String(idArchivo) !== '' && !idsExistentes.has(String(idArchivo))) {
+                    mov.id = String(idArchivo);
+                }
+                idsExistentes.add(String(mov.id));
+                nuevos.push(mov);
+            });
+
+            if (nuevos.length === 0) {
+                return alert('No se ha importado nada.\n\nFilas leídas: ' + rows.length + '\nDuplicados omitidos (ya los tenías): ' + duplicados + '\nFilas no válidas: ' + invalidas + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ' del Excel)' : '') + '\n\nRevisa que las columnas se llamen FECHA, TIPO, CATEGORIA, CONCEPTO e IMPORTE.');
+            }
+            const fechas = nuevos.map(m => m.fecha).sort();
+            let mensaje = '¿Importar ' + nuevos.length + ' movimiento(s) del Excel?\n\nDel ' + fechas[0] + ' al ' + fechas[fechas.length - 1] + '.';
+            if (duplicados > 0) mensaje += '\nSe omitirán ' + duplicados + ' duplicado(s) que ya tienes (misma fecha, tipo, categoría, concepto e importe).';
+            if (invalidas > 0) mensaje += '\nSe omitirán ' + invalidas + ' fila(s) no válida(s)' + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ')' : '') + '.';
+            if (vinculosHucha > 0) mensaje += '\nSe conservarán ' + vinculosHucha + ' vínculo(s) a huchas.';
+            if (huchasNoEncontradas > 0) mensaje += '\n' + huchasNoEncontradas + ' movimiento(s) apuntaban a una hucha que no existe aquí y entrarán sin vincular.';
+            mensaje += '\n\nAntes se guardará una copia automática de tus datos actuales.';
+            if (!confirm(mensaje)) return;
+            if (!guardarCopiaAutomatica('antes de importar un Excel')) return;
+            const totalAntes = db.movs.length;
+            db.movs.push(...nuevos);
+            if (save()) notificar('Importados ' + nuevos.length + ' movimientos');
+            else { db.movs.length = totalAntes; actualizarUI(); }
+        } catch (error) {
+            console.error(error);
+            alert('No se ha podido leer ese Excel y no se ha importado nada. Comprueba que es un archivo .xlsx válido.');
         }
+    };
+    reader.onerror = function() { alert('No se ha podido leer el archivo y no se ha importado nada.'); };
+    reader.readAsArrayBuffer(file);
+}
         function setTipoMuro(t) { tipoMuro = t; document.querySelectorAll('.btn-tipo').forEach(b => b.classList.remove('active')); document.getElementById('t-'+t).classList.add('active'); actualizarSelectsMuro(); }
         function checkLogic(changed) { const f = document.getElementById('in-fijo'); const e = document.getElementById('in-extra'); if(changed === 'fijo' && f.checked) e.checked = false; if(changed === 'extra' && e.checked) f.checked = false; document.getElementById('label-variable').className = (!f.checked && !e.checked) ? "mt-1 text-center" : "mt-1 text-center hidden"; }
-        function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; if(!idEditandoMov) document.getElementById('in-valor').value = ""; }
+        function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; if(!idEditandoMov) document.getElementById('in-valor').value = ""; }
         function cargarConceptosMuro() {
             const cat = document.getElementById('in-cat').value;
             const anioVista = typeof getAnioActivoCfg === 'function' ? getAnioActivoCfg() : '2026';
             let filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat && (c.anio || '2026') === anioVista);
             if (filtrados.length === 0) filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat);
             const consUnicos = [...new Set(filtrados.map(c => c.concepto))].sort((a, b) => a.localeCompare(b));
-            document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>` + consUnicos.map(c => `<option value="${c}">${c}</option>`).join('');
+            document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>` + consUnicos.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
         }
 
         function guardarRegistro() {
             const val = parseFloat(document.getElementById('in-valor').value); const con = document.getElementById('in-con').value;
             if(isNaN(val) || !con) return notificar("Faltan datos");
-            const nuevo = { id: idEditandoMov || Date.now().toString(), fecha: document.getElementById('in-fecha').value, tipo: tipoMuro, cat: document.getElementById('in-cat').value, con: con, nota: document.getElementById('in-nota').value.trim(), valor: val, pago: document.getElementById('in-pago').value, fijo: document.getElementById('in-fijo').checked, extra: document.getElementById('in-extra').checked, huchaId: null };
-            if(idEditandoMov) { const old = db.movs.find(m => String(m.id) === String(idEditandoMov)); if(old) { nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; } db.movs[db.movs.findIndex(m => String(m.id) === String(idEditandoMov))] = nuevo; notificar("Actualizado"); } else { db.movs.push(nuevo); notificar("Guardado"); }
-            cancelarEdicion(); save();
+            const nuevo = { id: idEditandoMov ? String(idEditandoMov) : nuevoId(), fecha: document.getElementById('in-fecha').value, tipo: tipoMuro, cat: document.getElementById('in-cat').value, con: con, nota: document.getElementById('in-nota').value.trim(), valor: val, pago: document.getElementById('in-pago').value, fijo: document.getElementById('in-fijo').checked, extra: document.getElementById('in-extra').checked, huchaId: null, huchaAccion: null };
+            let mensajeOk = "Guardado";
+            if(idEditandoMov) { const idx = db.movs.findIndex(m => String(m.id) === String(idEditandoMov)); if(idx === -1) return notificar("Ese movimiento ya no existe"); const old = db.movs[idx]; nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; db.movs[idx] = nuevo; mensajeOk = "Actualizado"; } else { db.movs.push(nuevo); }
+            if (save()) { notificar(mensajeOk); cancelarEdicion(); }
         }
         function editarMov(id) { const m = db.movs.find(x => String(x.id) === String(id)); if(!m) return; idEditandoMov = id; document.getElementById('in-fecha').value = m.fecha; document.getElementById('in-valor').value = m.valor; setTipoMuro(m.tipo); document.getElementById('in-cat').value = m.cat; cargarConceptosMuro(); document.getElementById('in-con').value = m.con; document.getElementById('in-nota').value = m.nota || ""; document.getElementById('in-pago').value = m.pago || 'EFECTIVO'; document.getElementById('in-fijo').checked = m.fijo; document.getElementById('in-extra').checked = m.extra; checkLogic('init'); document.getElementById('btn-guardar').innerText = "ACTUALIZAR"; document.getElementById('btn-guardar').className = "w-full bg-emerald-600 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.remove('hidden'); document.getElementById('muro').scrollIntoView({behavior:'smooth'}); }
         function cancelarEdicion() { idEditandoMov = null; document.getElementById('in-valor').value = ""; document.getElementById('in-cat').value = ""; document.getElementById('in-con').innerHTML = ""; document.getElementById('in-nota').value = ""; document.getElementById('in-fijo').checked = false; document.getElementById('in-extra').checked = false; checkLogic('init'); document.getElementById('btn-guardar').innerText = "GUARDAR MOVIMIENTO"; document.getElementById('btn-guardar').className = "w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.add('hidden'); }
@@ -576,14 +879,12 @@ function importarDatosExcel(e) {
             const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo);
             if (!prevs.length) return notificar(`Sin fijos en ${mesPasado}`);
             const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo);
-            let c = 0;
-            prevs.forEach(m => {
-                if (!actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1)) {
-                    db.movs.push({ ...m, id: Date.now() + Math.random(), fecha: mesSeleccionado + "-01", nota: "" });
-                    c++;
-                }
-            });
-            c > 0 ? (save(), notificar(`Clonados ${c}`)) : notificar("Nada nuevo");
+            const clones = prevs.filter(m => !actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1))
+                .map(m => ({ ...m, id: nuevoId(), fecha: mesSeleccionado + "-01", nota: "" }));
+            if (!clones.length) return notificar("Nada nuevo");
+            if (!guardarCopiaAutomatica('antes de clonar los fijos')) return;
+            db.movs.push(...clones);
+            if (save()) notificar(`Clonados ${clones.length}`);
         }        
         function toggleAllBulk(checkbox) {
             const cbs = document.querySelectorAll('.bulk-cb');
@@ -616,8 +917,7 @@ function importarDatosExcel(e) {
                     else if(tipoDeseado === 'var') { m.fijo = false; m.extra = false; }
                 }
             });
-            save();
-            notificar("Actualización masiva completada");
+            if (save()) notificar("Actualización masiva completada");
         }
 
         function actualizarUI() {
@@ -670,7 +970,7 @@ function importarDatosExcel(e) {
 
         if (window.filtroRapidoMuro === 'FIJOS') movs = movs.filter(m => m.fijo);
         else if (window.filtroRapidoMuro === 'EXTRAS') movs = movs.filter(m => m.extra);
-        else if (window.filtroRapidoMuro === 'INVERSION') movs = movs.filter(m => m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+        else if (window.filtroRapidoMuro === 'INVERSION') movs = movs.filter(m => esInversion(m));
         else if (window.filtroRapidoMuro === 'SIN_HUCHA') movs = movs.filter(m => !m.huchaId);
         else if (window.filtroRapidoMuro === 'MAYOR_100') movs = movs.filter(m => parseFloat(m.valor || 0) > 100);
 
@@ -701,13 +1001,11 @@ function importarDatosExcel(e) {
             document.getElementById('bulk-panel').classList.add('hidden');
 
             // 1. Aislamos las inversiones para restarlas luego del banco
-            const totalInversiones = movs.filter(m => {
-            return m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
-            }).reduce((s, m) => s + m.valor, 0);
+            const totalInversiones = movs.filter(m => m.tipo === 'Gasto' && esInversion(m)).reduce((s, m) => s + m.valor, 0);
             // 2. Calculadora visual (Filtra las inversiones para que no manchen tus cajas de gastos)
             const calc = (t,f,e) => movs.filter(m => {
                 if (m.tipo === t && m.fijo === f && m.extra === e) {
-                if (t === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')))) return false; 
+                if (t === 'Gasto' && esInversion(m)) return false; 
                 return true;
                 }
                 return false;
@@ -719,8 +1017,8 @@ function importarDatosExcel(e) {
             const totalIngresos = iF+iE+iV; 
             const totalGastos = gF+gE+gV; // Aquí solo hay consumo puro y duro
             
-            // 3. El disponible real (banco) = Ingresos - Gastos de Consumo - Inversiones
-            const disp = totalIngresos - totalGastos;
+            // 3. El disponible real (efectivo) = Ingresos - Consumo - Inversiones (lo invertido no está disponible)
+            const disp = totalIngresos - totalGastos - totalInversiones;
             
             document.getElementById('disp-real').innerText = disp.toFixed(2) + "€";
             
@@ -744,26 +1042,8 @@ function importarDatosExcel(e) {
             let fechaLimite = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4,8) + "-12-31" : mesSeleccionado + "-31";
             const historial = db.movs.filter(m => m.fecha <= fechaLimite);
             
-         let patrimonioCalc = 0;
-        historial.forEach(m => {
-            if (m.tipo === 'Ingreso') {
-                patrimonioCalc += m.valor;
-        } else if (m.tipo === 'Gasto') {
-        let isConsumption = true;
-
-        // Condición Blindada: Buscamos en 'cat', 'categoria' o incluso en el 'concepto'
-        if (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION'))) {
-            isConsumption = false;
-            // ¡LA MAGIA!: Como no es un gasto, lo sumamos como un ACTIVO a tu riqueza
-            patrimonioCalc += m.valor;
-        }
-
-        if (isConsumption) {
-            patrimonioCalc -= m.valor;
-        }
-    }
-        });
-            
+         // Patrimonio = Ingresos - Consumo. La inversión es un traspaso efectivo->activo: ni suma ni resta.
+         const patrimonioCalc = calcularTotales(historial).patrimonio;
             document.getElementById('patrimonio-total').innerText = patrimonioCalc.toFixed(2) + "€";
             let kpiHtml = '';
             if(totalIngresos > 0) { 
@@ -796,7 +1076,7 @@ function importarDatosExcel(e) {
 
             renderFijosTimeline(movs); 
 
-            document.getElementById('lista-movs').innerHTML = movs.sort((a,b) => new Date(b.fecha)-new Date(a.fecha) || b.id-a.id).map(m => {
+            document.getElementById('lista-movs').innerHTML = movs.sort((a,b) => new Date(b.fecha)-new Date(a.fecha) || String(b.id).localeCompare(String(a.id))).map(m => {
                 let tag = m.fijo ? '<span class="text-[8px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">FIJO</span>' : (m.extra ? '<span class="text-[8px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">EXTRA</span>' : '<span class="text-[8px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">VAR</span>');
                 
                 let huchaTag = '';
@@ -810,25 +1090,25 @@ function importarDatosExcel(e) {
              return `<div class="card p-0 overflow-hidden shadow-sm" style="border: 2px solid ${m.tipo === 'Ingreso' ? '#34d399' : '#fb7185'}; background-color: ${m.tipo === 'Ingreso' ? '#ecfdf5' : '#fff1f2'};">
                     <div class="p-3 flex justify-between items-start gap-2">
                         <div class="pt-0.5">
-                            <input type="checkbox" class="bulk-cb w-4 h-4 accent-indigo-500 cursor-pointer rounded" value="${m.id}" onchange="actualizarContadorBulk()">
+                            <input type="checkbox" class="bulk-cb w-4 h-4 accent-indigo-500 cursor-pointer rounded" value="${escapeHtml(m.id)}" onchange="actualizarContadorBulk()">
                         </div>
                         <div class="truncate flex-1 pr-1">
                             <div class="flex items-center gap-2 mb-1">
-                                <span class="text-[9px] font-black text-slate-600 bg-white/60 px-1.5 rounded uppercase shadow-sm">${m.cat}</span>
+                                <span class="text-[9px] font-black text-slate-600 bg-white/60 px-1.5 rounded uppercase shadow-sm">${escapeHtml(m.cat)}</span>
                                 <span class="text-[10px] text-slate-500 font-bold">${m.fecha.slice(8,10)}/${m.fecha.slice(5,7)} ${isGlobalSearch ? `<span class="text-slate-400">(${m.fecha.slice(0,4)})</span>` : ''}</span>
                             </div>
-                            <p class="font-black text-xs uppercase text-slate-800 leading-tight">${m.con}</p>
-                            ${m.nota ? `<p class="text-[10px] text-slate-600 italic mt-0.5 truncate">${m.nota}</p>` : ''}
-                            <div class="flex gap-2 mt-1.5 flex-wrap items-center">${tag} ${huchaTag} <span class="text-[8px] text-slate-500 font-bold uppercase ml-auto">${m.pago}</span></div>
+                            <p class="font-black text-xs uppercase text-slate-800 leading-tight">${escapeHtml(m.con)}</p>
+                            ${m.nota ? `<p class="text-[10px] text-slate-600 italic mt-0.5 truncate">${escapeHtml(m.nota)}</p>` : ''}
+                            <div class="flex gap-2 mt-1.5 flex-wrap items-center">${tag} ${huchaTag} <span class="text-[8px] text-slate-500 font-bold uppercase ml-auto">${escapeHtml(m.pago)}</span></div>
                         </div>
                         <div class="text-right whitespace-nowrap pl-2">
                             <span class="font-black text-lg block ${m.tipo==='Ingreso'?'text-emerald-700':'text-rose-700'}">${m.valor.toFixed(2)}€</span>
                         </div>
                     </div>
                     <div class="flex border-t ${m.tipo === 'Ingreso' ? 'border-emerald-200 divide-emerald-200' : 'border-rose-200 divide-rose-200'} divide-x">
-                        <button onclick="abrirModalHucha('${m.id}')" class="card-action-btn text-slate-500 hover:text-purple-600 hover:bg-white/40"><i class="fas fa-piggy-bank"></i></button>
-                        <button onclick="editarMov('${m.id}')" class="card-action-btn text-slate-500 hover:text-blue-600 hover:bg-white/40"><i class="fas fa-pencil-alt"></i></button>
-                        <button onclick="borrarMov('${m.id}')" class="card-action-btn text-slate-500 hover:text-rose-600 hover:bg-white/40"><i class="fas fa-trash"></i></button>
+                        <button onclick="abrirModalHucha(${idArg(m.id)})" class="card-action-btn text-slate-500 hover:text-purple-600 hover:bg-white/40"><i class="fas fa-piggy-bank"></i></button>
+                        <button onclick="editarMov(${idArg(m.id)})" class="card-action-btn text-slate-500 hover:text-blue-600 hover:bg-white/40"><i class="fas fa-pencil-alt"></i></button>
+                        <button onclick="borrarMov(${idArg(m.id)})" class="card-action-btn text-slate-500 hover:text-rose-600 hover:bg-white/40"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>`;
             }).join(''); 
@@ -846,8 +1126,8 @@ function importarDatosExcel(e) {
             const allFijos = [...new Map(prevFijos.map(item => [item.con, item])).values()];
             allFijos.forEach(pf => {
                 const paid = currentMovs.find(cf => cf.cat === pf.cat && cf.con === pf.con && cf.tipo === 'Gasto');
-                if(paid) { html += `<div class="shrink-0 bg-emerald-50 border border-emerald-100 p-2 rounded-xl text-center w-24 opacity-60"><i class="fas fa-check-circle text-emerald-500 mb-1"></i><p class="text-[8px] font-black text-emerald-700 uppercase truncate" title="${pf.con}">${pf.con}</p></div>`; } 
-                else { html += `<div class="shrink-0 bg-white border border-rose-200 p-2 rounded-xl text-center w-24 shadow-sm relative"><div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse"></div><i class="fas fa-clock text-rose-400 mb-1"></i><p class="text-[8px] font-black text-slate-600 uppercase truncate" title="${pf.con}">${pf.con}</p><p class="text-[9px] font-bold text-slate-400">${pf.valor.toFixed(0)}€</p></div>`; }
+                if(paid) { html += `<div class="shrink-0 bg-emerald-50 border border-emerald-100 p-2 rounded-xl text-center w-24 opacity-60"><i class="fas fa-check-circle text-emerald-500 mb-1"></i><p class="text-[8px] font-black text-emerald-700 uppercase truncate" title="${escapeHtml(pf.con)}">${escapeHtml(pf.con)}</p></div>`; } 
+                else { html += `<div class="shrink-0 bg-white border border-rose-200 p-2 rounded-xl text-center w-24 shadow-sm relative"><div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse"></div><i class="fas fa-clock text-rose-400 mb-1"></i><p class="text-[8px] font-black text-slate-600 uppercase truncate" title="${escapeHtml(pf.con)}">${escapeHtml(pf.con)}</p><p class="text-[9px] font-bold text-slate-400">${pf.valor.toFixed(0)}€</p></div>`; }
             }); list.innerHTML = html;
         }
 
@@ -872,12 +1152,12 @@ function importarDatosExcel(e) {
             const m = parseFloat(document.getElementById('hucha-meta').value); 
             const tipo = document.getElementById('hucha-tipo').value;
             if(!n) return notificar("Falta nombre"); 
-            if(idEditandoHucha) { const h = db.huchas.find(x => x.id === idEditandoHucha); if(h) { h.nombre = n; h.meta = m; h.tipo = tipo; } notificar("Actualizado"); } 
-            else { db.huchas.push({id:Date.now(), nombre:n, meta:m||0, tipo:tipo}); notificar("Creado"); } 
-            cancelarEditHucha(); save(); 
+            let mensajeHucha = "Creado"; if(idEditandoHucha) { const h = db.huchas.find(x => String(x.id) === String(idEditandoHucha)); if(h) { h.nombre = n; h.meta = m; h.tipo = tipo; } mensajeHucha = "Actualizado"; } 
+            else { db.huchas.push({id:nuevoId(), nombre:n, meta:m||0, tipo:tipo}); } 
+            if (save()) { notificar(mensajeHucha); cancelarEditHucha(); } 
         }
         function editarHucha(id) { 
-            const h = db.huchas.find(x => x.id === id); if(!h) return; idEditandoHucha = id; 
+            const h = db.huchas.find(x => String(x.id) === String(id)); if(!h) return; idEditandoHucha = String(id); 
             document.getElementById('hucha-nombre').value = h.nombre; document.getElementById('hucha-meta').value = h.meta; document.getElementById('hucha-tipo').value = h.tipo || 'AHORRO'; 
             document.getElementById('btn-save-hucha').innerText = "Actualizar"; document.getElementById('btn-cancel-hucha').classList.remove('hidden'); 
         }
@@ -889,9 +1169,7 @@ function toggleCerrarHucha(id) {
     const h = db.huchas.find(x => String(x.id) === String(id));
     if (!h) return;
     h.cerrada = !h.cerrada;
-    save();
-    renderHuchas();
-    notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+    if (save()) notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
 }
 
 window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
@@ -900,9 +1178,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const h = db.huchas.find(x => String(x.id) === String(id));
             if (!h) return;
             h.cerrada = !h.cerrada;
-            save();
-            renderHuchas();
-            notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+            if (save()) notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
         }
 
         function renderHuchas() {
@@ -998,7 +1274,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                             const mesLabel = `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
                             const movsHtml = gm.movs.map(m => {
                                 let etiquetaEfectivo = (m.pago && m.pago.toUpperCase() === 'EFECTIVO') ? '<span class="bg-emerald-100 text-emerald-700 text-[8px] font-black px-1 py-0.5 rounded ml-2">EFECTIVO</span>' : '';
-                                return `<div class="pl-6 pr-3 py-1.5 border-b border-slate-50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase text-[11px]">${m.con}${m.huchaId != h.id ? '<span class="text-[8px] text-indigo-400 font-bold">(Auto)</span>' : ''}</span><span class="text-slate-400 text-[8px] flex items-center">${m.fecha}${etiquetaEfectivo}</span></div><span class="font-black ${m._isResta ? 'text-rose-500' : 'text-emerald-500'}">${m._isResta ? '-' : '+'}${m.valor.toFixed(2)}€</span></div>`;
+                                return `<div class="pl-6 pr-3 py-1.5 border-b border-slate-50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase text-[11px]">${escapeHtml(m.con)}${m.huchaId != h.id ? '<span class="text-[8px] text-indigo-400 font-bold">(Auto)</span>' : ''}</span><span class="text-slate-400 text-[8px] flex items-center">${m.fecha}${etiquetaEfectivo}</span></div><span class="font-black ${m._isResta ? 'text-rose-500' : 'text-emerald-500'}">${m._isResta ? '-' : '+'}${m.valor.toFixed(2)}€</span></div>`;
                             }).join('');
                             const ingresosHtml = gm.aportado > 0 ? `<span class="text-emerald-600 mr-1">+${gm.aportado.toFixed(0)}€</span>` : '';
                             return `<div class="border-t border-slate-100 bg-slate-50/50"><button type="button" onclick="toggleMesHucha(this)" class="w-full text-left p-2 flex justify-between items-center outline-none hover:bg-slate-100 transition-colors"><div class="flex items-center gap-2"><i class="fas fa-chevron-right text-[10px] text-slate-400 transition-transform duration-200"></i><span class="font-black text-[10px] text-slate-700">${mesLabel}</span></div><div class="text-[9px] font-bold">${ingresosHtml}<span class="text-rose-500">-${gm.gastado.toFixed(0)}€</span></div></button><div class="hidden bg-white pb-1">${movsHtml}</div></div>`;
@@ -1010,11 +1286,11 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                         if (m.huchaId == h.id && m.huchaAccion === 'resta') isResta = true;
                         if (m.huchaId == h.id && m.huchaAccion === 'suma') isResta = false;
                         let etiquetaEfectivo = (m.pago && m.pago.toUpperCase() === 'EFECTIVO') ? '<span class="bg-emerald-100 text-emerald-700 text-[8px] font-black px-1 py-0.5 rounded ml-2">EFECTIVO</span>' : '';
-                        return `<div class="pl-4 pr-2 py-2 border-t border-slate-50 bg-slate-50/50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase">${m.con}</span><span class="text-slate-400 flex items-center">${m.fecha} ${etiquetaEfectivo}</span></div><span class="font-black ${isResta ? 'text-rose-500' : 'text-emerald-500'}">${isResta ? '-' : '+'}${m.valor}€</span></div>`;
+                        return `<div class="pl-4 pr-2 py-2 border-t border-slate-50 bg-slate-50/50 flex justify-between items-center text-[10px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase">${escapeHtml(m.con)}</span><span class="text-slate-400 flex items-center">${m.fecha} ${etiquetaEfectivo}</span></div><span class="font-black ${isResta ? 'text-rose-500' : 'text-emerald-500'}">${isResta ? '-' : '+'}${m.valor}€</span></div>`;
                     }).join('') : '<p class="text-center text-[9px] text-slate-300 py-2 italic">Sin movimientos</p>';
                 }
 
-                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-300 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${h.nombre} <span class="text-[8px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2.5 items-center"><button type="button" onclick="toggleCerrarHucha('${h.id}'); event.stopPropagation();" title="${h.cerrada ? 'Reabrir hucha' : 'Cerrar/Archivar hucha'}" class="text-slate-400 hover:text-indigo-600"><i class="fas ${h.cerrada ? 'fa-lock-open' : 'fa-archive'}"></i></button><button type="button" onclick="editarHucha(${h.id}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button type="button" onclick="borrarHucha(${h.id}); event.stopPropagation();" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
+                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-300 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${escapeHtml(h.nombre)} <span class="text-[8px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2.5 items-center"><button type="button" onclick="toggleCerrarHucha(${idArg(h.id)}); event.stopPropagation();" title="${h.cerrada ? 'Reabrir hucha' : 'Cerrar/Archivar hucha'}" class="text-slate-400 hover:text-indigo-600"><i class="fas ${h.cerrada ? 'fa-lock-open' : 'fa-archive'}"></i></button><button type="button" onclick="editarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button type="button" onclick="borrarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
             });
             list.innerHTML = html;
         }
@@ -1039,10 +1315,10 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 let btnGastarText = h.tipo === 'DEUDA' ? 'Amortizar' : 'Gastar';
 
                 return `<div class="p-2 mb-2 rounded border flex flex-col gap-2 ${bgClass}">
-                    <div class="flex justify-between items-center"><span class="text-xs font-bold text-slate-700">${h.nombre} <span class="text-[9px] font-normal text-slate-400">(${h.tipo})</span></span> ${tagSelected}</div>
+                    <div class="flex justify-between items-center"><span class="text-xs font-bold text-slate-700">${escapeHtml(h.nombre)} <span class="text-[9px] font-normal text-slate-400">(${escapeHtml(h.tipo)})</span></span> ${tagSelected}</div>
                     <div class="flex gap-2">
-                        <button onclick="vinculaMovHucha(${h.id}, 'suma')" class="flex-1 bg-emerald-100 text-emerald-700 py-1.5 rounded text-[9px] font-black uppercase hover:bg-emerald-200 shadow-sm transition-colors"><i class="fas fa-plus"></i> ${btnAportarText}</button>
-                        <button onclick="vinculaMovHucha(${h.id}, 'resta')" class="flex-1 bg-rose-100 text-rose-700 py-1.5 rounded text-[9px] font-black uppercase hover:bg-rose-200 shadow-sm transition-colors"><i class="fas fa-minus"></i> ${btnGastarText}</button>
+                        <button onclick="vinculaMovHucha(${idArg(h.id)}, 'suma')" class="flex-1 bg-emerald-100 text-emerald-700 py-1.5 rounded text-[9px] font-black uppercase hover:bg-emerald-200 shadow-sm transition-colors"><i class="fas fa-plus"></i> ${btnAportarText}</button>
+                        <button onclick="vinculaMovHucha(${idArg(h.id)}, 'resta')" class="flex-1 bg-rose-100 text-rose-700 py-1.5 rounded text-[9px] font-black uppercase hover:bg-rose-200 shadow-sm transition-colors"><i class="fas fa-minus"></i> ${btnGastarText}</button>
                     </div>
                 </div>`;
             }).join('');
@@ -1053,9 +1329,9 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
         function vinculaMovHucha(hId, accion) { 
             const m = db.movs.find(x => x.id == movParaHucha); 
             if(m) { 
-                m.huchaId = hId; 
+                m.huchaId = String(hId); 
                 m.huchaAccion = accion || 'suma';
-                save(); notificar("Asignado"); 
+                if (save()) notificar("Asignado"); 
             } 
             cerrarModalHucha(); 
             renderHuchas(); // <-- AÑADIDO PARA REFRESCAR LA PANTALLA
@@ -1063,7 +1339,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
 
         function desvincularHucha() { 
             const m = db.movs.find(x => x.id == movParaHucha); 
-            if(m) { m.huchaId = null; m.huchaAccion = null; save(); notificar("Desvinculado"); } 
+            if(m) { m.huchaId = null; m.huchaAccion = null; if (save()) notificar("Desvinculado"); } 
             cerrarModalHucha(); 
             renderHuchas(); // <-- AÑADIDO PARA REFRESCAR LA PANTALLA
         }
@@ -1083,7 +1359,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
 
             origen.forEach((c, idx) => {
                 db.config.push({
-                    id: Date.now() + idx,
+                    id: nuevoId(),
                     anio: anioDestino,
                     tipo: c.tipo,
                     categoria: c.categoria,
@@ -1092,20 +1368,17 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     extra: c.extra || false
                 });
             });
-            save();
-            renderPresupuestos();
-            if (typeof renderControl === 'function') renderControl();
-            notificar(`Presupuestos ${anioDestino} creados`);
+            if (save()) { if (typeof renderControl === 'function') renderControl(); notificar(`Presupuestos ${anioDestino} creados`); }
         }
 
         function guardarConfig() {
             const anioActivo = getAnioActivoCfg();
             const t=document.getElementById('cfg-tipo').value; const c=document.getElementById('cfg-cat').value.trim().toUpperCase(); const co=document.getElementById('cfg-con').value.trim().toUpperCase(); const i=parseFloat(document.getElementById('cfg-imp').value)||0; const extra = document.getElementById('cfg-extra').checked;
             if(!c) return notificar("Falta categoría");
-            if(idEditandoCfg) { const cfg = db.config.find(x => x.id === idEditandoCfg); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; if(!cfg.anio) cfg.anio=anioActivo; } notificar("Actualizado"); } else { db.config.push({id:Date.now(), anio:anioActivo, tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); notificar("Creado"); }
-            cancelarEditCfg(); save();
+            let mensajeCfg = "Creado"; if(idEditandoCfg) { const cfg = db.config.find(x => String(x.id) === String(idEditandoCfg)); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; if(!cfg.anio) cfg.anio=anioActivo; } mensajeCfg = "Actualizado"; } else { db.config.push({id:nuevoId(), anio:anioActivo, tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); }
+            if (save()) { notificar(mensajeCfg); cancelarEditCfg(); }
         }
-        function editarCfg(id) { const c = db.config.find(x => x.id === id); if(!c) return; idEditandoCfg = id; document.getElementById('cfg-tipo').value = c.tipo; document.getElementById('cfg-cat').value = c.categoria; document.getElementById('cfg-con').value = c.concepto; document.getElementById('cfg-imp').value = c.importe; document.getElementById('cfg-extra').checked = c.extra || false; document.getElementById('btn-save-cfg').innerText = "Actualizar"; document.getElementById('btn-cancel-cfg').classList.remove('hidden'); }
+        function editarCfg(id) { const c = db.config.find(x => String(x.id) === String(id)); if(!c) return; idEditandoCfg = String(id); document.getElementById('cfg-tipo').value = c.tipo; document.getElementById('cfg-cat').value = c.categoria; document.getElementById('cfg-con').value = c.concepto; document.getElementById('cfg-imp').value = c.importe; document.getElementById('cfg-extra').checked = c.extra || false; document.getElementById('btn-save-cfg').innerText = "Actualizar"; document.getElementById('btn-cancel-cfg').classList.remove('hidden'); }
         function cancelarEditCfg() { idEditandoCfg = null; document.getElementById('cfg-cat').value = ""; document.getElementById('cfg-con').value = ""; document.getElementById('cfg-imp').value = ""; document.getElementById('cfg-extra').checked = false; document.getElementById('btn-save-cfg').innerText = "Guardar Presupuesto"; document.getElementById('btn-cancel-cfg').classList.add('hidden'); }
 
         function renderPresupuestos() {
@@ -1149,14 +1422,14 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                                 <div class="flex justify-between items-center">
                                     <div class="flex flex-col">
                                         <span class="text-[11px] font-bold uppercase text-slate-600 flex items-center gap-2">
-                                             ${item.concepto || 'GENERAL'}
+                                             ${escapeHtml(item.concepto || 'GENERAL')}
                                              ${(parseFloat(item.importe) || 0) > 0 ? `<span class="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-md border border-indigo-100 shadow-sm">${parseFloat(item.importe).toFixed(0)}€</span>` : ''}
                                              ${item.extra ? `<span class="px-1 bg-orange-100 text-orange-600 text-[8px] rounded">EXTRA</span>` : ''}
                                        </span>
                                     </div>
                                     <div class="flex items-center gap-4">
-                                        <button onclick="editarCfg(${item.id})" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt text-xs"></i></button>
-                                        <button onclick="borrarCfg(${item.id})" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash text-xs"></i></button>
+                                        <button onclick="editarCfg(${idArg(item.id)})" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt text-xs"></i></button>
+                                        <button onclick="borrarCfg(${idArg(item.id)})" class="text-slate-300 hover:text-red-500"><i class="fas fa-trash text-xs"></i></button>
                                     </div>
                                 </div>
                             </div>`;
@@ -1167,7 +1440,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                                 <div class="flex justify-between items-center">
                                     <div class="flex items-center gap-2">
                                         <i class="fas fa-chevron-down text-slate-300 text-xs rotate-icon"></i>
-                                        <span class="text-xs font-black uppercase text-slate-800">${catNombre} <span class="text-[8px] font-normal text-slate-400">(${g.tipo})</span></span>
+                                        <span class="text-xs font-black uppercase text-slate-800">${escapeHtml(catNombre)} <span class="text-[8px] font-normal text-slate-400">(${escapeHtml(g.tipo)})</span></span>
                                     </div>
                                 </div>
                             </div>
@@ -1177,9 +1450,10 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             
             list.innerHTML = html || '<p class="text-center text-xs text-slate-400 mt-4">No hay categorías configuradas en el catálogo.</p>';
         }
-        function borrarCfg(id) { if(confirm("¿Borrar presupuesto?")) { db.config=db.config.filter(c=>c.id!=id); save(); } }
+        function borrarCfg(id) { if(confirm("¿Borrar presupuesto?")) { db.config=db.config.filter(c=>String(c.id)!==String(id)); save(); } }
 
         function renderCharts(iF, iE, iV, gF, gE, gV, movsData) { 
+            if (typeof Chart === 'undefined') return; // Sin conexión la primera vez: el resto de la app sigue funcionando.
             const ctxApilado = document.getElementById('chartApilado'); 
             if(ctxApilado) { 
                 if(charts.apilado) charts.apilado.destroy(); 
@@ -1211,7 +1485,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
 const ctxEverest = document.getElementById('chartEverest');
         if (ctxEverest) {
             const anioVista = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.split('-')[1] : mesSeleccionado.split('-')[0];
-            const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+            const esInv = (m) => m.tipo === 'Gasto' && esInversion(m);
 
             // 1. Arrastre inicial desde años ANTERIORES al año seleccionado (Liquidez vs. Capital Invertido)
             let runningLiquidez = 0;
@@ -1307,7 +1581,7 @@ const ctxEverest = document.getElementById('chartEverest');
             const currYear = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4, 8) : mesSeleccionado.slice(0, 4);
             const prevYear = (parseInt(currYear) - 1).toString();
             const labelsMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-            const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+            const esInv = (m) => m.tipo === 'Gasto' && esInversion(m);
 
             const rawCurr = Array(12).fill(0);
             const hasCurr = Array(12).fill(false);
@@ -1369,7 +1643,7 @@ const ctxEverest = document.getElementById('chartEverest');
                 const mesActual = esVistaAnual ? null : periodoGlobal.split('-')[1];
                 const periodoAnterior = esVistaAnual ? anioAnterior : `${anioAnterior}-${mesActual}`;
 
-                const esInv = (m) => m.tipo === 'Gasto' && (m.cat === 'INVERSION' || m.categoria === 'INVERSION' || (m.con && m.con.includes('INVERSION')));
+                const esInv = (m) => m.tipo === 'Gasto' && esInversion(m);
 
                 // --- 1. PANEL DE SALUD FINANCIERA (Tasa Ahorro, Runway, Peso Fijos) ---
                 const movsPeriodo = (db.movs || []).filter(m => m.fecha && (esVistaAnual ? m.fecha.startsWith(anioActual) : m.fecha.startsWith(periodoGlobal)));
@@ -1512,7 +1786,7 @@ const ctxEverest = document.getElementById('chartEverest');
 
                             html += `<tr class="bg-slate-100/60 hover:bg-slate-200 cursor-pointer transition-colors" onclick="toggleCatCtrl('${catIdCls}')">
                                         <td class="p-2 font-black text-[10px] text-slate-700 truncate flex items-center justify-between border-l-2 ${colorBorde}">
-                                            <span class="truncate pr-1">${cat}</span>
+                                            <span class="truncate pr-1">${escapeHtml(cat)}</span>
                                             <i id="icon-${catIdCls}" class="fas fa-chevron-down text-[10px] text-slate-400 transition-transform duration-300" style="transform: rotate(180deg);"></i>
                                         </td>
                                         <td class="p-1 text-right font-bold text-[10px] text-slate-600">${g.obj.toFixed(0)}€</td>
@@ -1530,7 +1804,7 @@ const ctxEverest = document.getElementById('chartEverest');
 
                                 html += `<tr class="${catIdCls} hover:bg-slate-50 transition-colors">
                                             <td class="pl-3 py-2 pr-1 text-[9px] font-bold text-slate-500 truncate flex items-center">
-                                                <i class="fas fa-level-up-alt rotate-90 text-slate-300 mr-1.5"></i> <span class="truncate">${c.nombre}</span>
+                                                <i class="fas fa-level-up-alt rotate-90 text-slate-300 mr-1.5"></i> <span class="truncate">${escapeHtml(c.nombre)}</span>
                                             </td>
                                             <td class="p-1 text-right">
                                                 <span class="font-bold text-[10px] text-slate-600">${c.objPeriodo.toFixed(0)}€</span>
@@ -1576,6 +1850,7 @@ const ctxEverest = document.getElementById('chartEverest');
        
         // --- FIN NUEVO MODULO CONTROL POR CONCEPTOS ---
         function exportarControlExcel() {
+            if (typeof XLSX === 'undefined') return alert('La pieza que genera archivos Excel no se ha podido cargar (¿sin conexión la primera vez?). Conéctate a internet, recarga la app y vuelve a intentarlo.');
             try {
                 if (!db || !db.config || db.config.length === 0) {
                     alert("No hay presupuestos configurados en Ajustes para exportar.");
@@ -1692,7 +1967,15 @@ const ctxEverest = document.getElementById('chartEverest');
                 alert("Hubo un problema al generar el Excel de Control.");
             }
         }
-        function borrarTodo() { if(confirm("¿BORRAR TODO?")) { localStorage.clear(); location.reload(); } }
+        function borrarTodo() {
+            if (!confirm('¿BORRAR TODO el histórico?\n\nSe borrarán ' + textoResumenDB(db) + '.\n\nAntes se guardará una copia automática, que podrás restaurar desde Ajustes si te arrepientes.')) return;
+            if (!guardarCopiaAutomatica('antes de borrar todo')) return;
+            try { localStorage.removeItem(DB_KEY); } catch (e) { return alert('No se ha podido borrar: el almacenamiento no está disponible.'); }
+            db = { movs: [], config: [], huchas: [] };
+            actualizarUI(); renderHuchas(); renderPresupuestos(); actualizarSelectsMuro();
+            if (typeof renderControl === 'function') renderControl();
+            notificar('Histórico borrado (copia automática guardada)');
+        }
         function cambiarPeriodo() {
             const anio = document.getElementById('filtro-anio').value;
             const mes = document.getElementById('filtro-mes').value;
@@ -1703,12 +1986,38 @@ const ctxEverest = document.getElementById('chartEverest');
             if (typeof renderControl === 'function') renderControl();
         }
         function cambiarMes(m) { mesSeleccionado = m; document.getElementById('search-global').checked = false; actualizarUI(); renderPresupuestos(); renderControl(); }
-        function borrarMov(id) { if(confirm("¿Borrar?")) { db.movs = db.movs.filter(m => String(m.id) !== String(id)); save(); notificar("Eliminado"); } }
-        function borrarHucha(id) { if(confirm("¿Borrar Recipiente?")) { db.huchas = db.huchas.filter(h => h.id != id); save(); notificar("Eliminado"); } }
+        function borrarMov(id) {
+            const idx = db.movs.findIndex(m => String(m.id) === String(id));
+            if (idx === -1) return;
+            if (!confirm('¿Borrar este movimiento?')) return;
+            const borrado = db.movs[idx];
+            db.movs.splice(idx, 1);
+            if (save()) notificar('Movimiento eliminado', () => {
+                if (!db.movs.some(m => String(m.id) === String(borrado.id))) db.movs.splice(Math.min(idx, db.movs.length), 0, borrado);
+                if (save()) notificar('Movimiento restaurado');
+            });
+            else { db.movs.splice(idx, 0, borrado); actualizarUI(); }
+        }
+        function borrarHucha(id) {
+            const idx = db.huchas.findIndex(h => String(h.id) === String(id));
+            if (idx === -1) return;
+            const hucha = db.huchas[idx];
+            const vinculados = db.movs.filter(m => String(m.huchaId) === String(id)).map(m => ({ id: m.id, huchaAccion: m.huchaAccion }));
+            if (!confirm('¿Borrar la hucha "' + hucha.nombre + '"?' + (vinculados.length ? '\n\n' + vinculados.length + ' movimiento(s) quedarán desvinculados (no se borran).' : ''))) return;
+            vinculados.forEach(v => { const m = db.movs.find(x => String(x.id) === String(v.id)); if (m) { m.huchaId = null; m.huchaAccion = null; } });
+            db.huchas.splice(idx, 1);
+            if (save()) notificar('Hucha eliminada', () => {
+                if (!db.huchas.some(h => String(h.id) === String(hucha.id))) db.huchas.splice(Math.min(idx, db.huchas.length), 0, hucha);
+                vinculados.forEach(v => { const m = db.movs.find(x => String(x.id) === String(v.id)); if (m) { m.huchaId = String(hucha.id); m.huchaAccion = v.huchaAccion; } });
+                if (save()) notificar('Hucha restaurada');
+            });
+            else { db.huchas.splice(idx, 0, hucha); vinculados.forEach(v => { const m = db.movs.find(x => String(x.id) === String(v.id)); if (m) { m.huchaId = String(hucha.id); m.huchaAccion = v.huchaAccion; } }); renderHuchas(); actualizarUI(); }
+        }
         function toggleTheme() { document.documentElement.classList.toggle('dark'); }
-        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='config') renderPresupuestos(); }
+        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); } }
 
-     checkLogic('init'); document.getElementById('in-fecha').valueAsDate = new Date(); setTipoMuro('Ingreso'); actualizarUI();
+     checkLogic('init'); document.getElementById('in-fecha').valueAsDate = new Date(); setTipoMuro('Ingreso'); actualizarUI(); actualizarInfoCopiaAuto();
+     if (avisoArranque) setTimeout(() => alert('⚠️ ' + avisoArranque), 600);
       const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda hacer Backup"), 3000); }
     </script> <!-- 🔥 ESTA ES LA LÍNEA QUE FALTABA 🔥 -->
 
@@ -1735,14 +2044,17 @@ const ctxEverest = document.getElementById('chartEverest');
     
     if (movsBorrados.length > 0) {
         // Pedimos confirmación de seguridad
-        if (confirm(`Se han encontrado ${movsBorrados.length} movimientos en el mes ${mes}.\n\n¿ESTÁS SEGURO DE QUE QUIERES BORRARLOS TODOS? Esta acción no se puede deshacer.`)) {
-            
-            // Sobrescribimos los movimientos con todos los que NO son de ese mes
+        if (confirm(`Se han encontrado ${movsBorrados.length} movimientos en el mes ${mes}.\n\n¿ESTÁS SEGURO DE QUE QUIERES BORRARLOS TODOS? Antes se guardará una copia automática, que podrás restaurar desde Ajustes si te arrepientes.`)) {
+            if (!guardarCopiaAutomatica('antes de borrar el mes ' + mes)) return;
+            const anteriores = db.movs;
             db.movs = db.movs.filter(m => !m.fecha.startsWith(mes));
-            save(); // Guardamos en la base de datos
-            
-            alert(`✅ Se han borrado ${movsBorrados.length} movimientos correctamente.`);
-            location.reload(); // Recargamos la App para que todas las vistas se actualicen
+            if (save()) {
+                if (typeof renderControl === 'function') renderControl();
+                alert(`✅ Se han borrado ${movsBorrados.length} movimientos correctamente.`);
+            } else {
+                db.movs = anteriores;
+                actualizarUI();
+            }
         }
     } else {
         alert(`No se han encontrado movimientos para el mes ${mes}.`);
