@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.35</title>
+    <title>FINANZAS V21.36</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -58,17 +58,17 @@
 
     <div id="toast-container"><div class="toast-msg"><i class="fas fa-check-circle text-emerald-400"></i> <span id="toast-text">Acción realizada</span> <button id="toast-undo" onclick="ejecutarDeshacer()" class="hidden" style="display:none;pointer-events:auto;background:#3b82f6;color:white;border:none;border-radius:50px;padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;cursor:pointer;min-height:36px;">Deshacer</button></div></div>
 
-    <header class="bg-slate-900 text-white p-4 sticky top-0 z-50 flex justify-between items-center shadow-lg">
-        <div class="flex items-center gap-3">
+    <header class="bg-slate-900 text-white p-4 sticky top-0 z-50 flex flex-wrap gap-y-2 justify-between items-center shadow-lg">
+        <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.35</h1>
-                <p id="mes-header" class="text-[12px] text-slate-400 font-bold uppercase tracking-widest"></p>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.36</h1>
+                <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
        <div class="flex items-center gap-1.5">
-            <select id="filtro-anio" onchange="cambiarPeriodo()" class="!w-20 !h-9 !bg-slate-800 !text-white !text-xs font-black border-none text-center !rounded-full focus:ring-2 ring-blue-500"></select>
-            <select id="filtro-mes" onchange="cambiarPeriodo()" class="!w-28 !h-9 !bg-slate-800 !text-white !text-xs font-black border-none text-center !rounded-full focus:ring-2 ring-blue-500"></select>
+            <select id="filtro-anio" onchange="cambiarPeriodo()" class="!w-14 !h-9 !bg-slate-800 !text-white !text-[11px] font-black border-none text-center !rounded-full focus:ring-2 ring-blue-500"></select>
+            <select id="filtro-mes" onchange="cambiarPeriodo()" class="!w-[5.75rem] !h-9 !bg-slate-800 !text-white !text-[11px] font-black border-none text-center !rounded-full focus:ring-2 ring-blue-500"></select>
         </div>
     </header>
 
@@ -85,7 +85,7 @@
 
     
     <nav class="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex justify-around z-50 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
-        <button onclick="showTab('muro')" id="nav-muro" class="flex-1 py-3 text-center nav-active"><i class="fas fa-wallet text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Muro</span></button>
+        <button onclick="showTab('muro')" id="nav-muro" class="flex-1 py-3 text-center nav-active"><i class="fas fa-wallet text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Inicio</span></button>
         <button onclick="showTab('graficos')" id="nav-graficos" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-chart-pie text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Gráficos</span></button>
         <button onclick="showTab('huchas')" id="nav-huchas" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-piggy-bank text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Huchas</span></button>
         <button onclick="showTab('config')" id="nav-config" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-sliders-h text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Ajustes</span></button>
@@ -108,40 +108,40 @@
                         <span id="patrimonio-total" class="text-xs font-black text-white">0.00€</span>
                     </div>
                 </div>
-                <p id="label-acumulado" class="hidden text-[12px] text-yellow-500 font-bold uppercase mt-2">AÑO COMPLETO</p>
+                <p id="label-acumulado" class="hidden text-[12px] text-yellow-500 font-bold uppercase mt-2">TODO EL AÑO</p>
             </div>
             
             <div class="grid grid-cols-3 divide-x divide-white/10 border-b border-white/10 bg-slate-900/50">
                 <div class="p-2 text-center bg-emerald-900/10">
-                    <p class="text-[11px] text-emerald-500 font-black uppercase">ING. FIJO</p>
+                    <p class="text-[11px] text-emerald-500 font-black uppercase">Ingresos<br>fijos</p>
                     <p id="sum-ing-fijo" class="text-emerald-400 font-bold text-xs">0€</p>
                 </div>
                 <div class="p-2 text-center bg-emerald-900/10">
-                    <p class="text-[11px] text-teal-400 font-black uppercase">ING. VAR</p>
+                    <p class="text-[11px] text-teal-400 font-black uppercase">Ingresos<br>variables</p>
                     <p id="sum-ing-var" class="text-teal-300 font-bold text-xs">0€</p>
                 </div>
                 <div class="p-2 text-center bg-emerald-900/10">
-                    <p class="text-[11px] text-cyan-400 font-black uppercase">ING. EXTRA</p>
+                    <p class="text-[11px] text-cyan-400 font-black uppercase">Ingresos<br>extra</p>
                     <p id="sum-ing-extra" class="text-cyan-300 font-bold text-xs">0€</p>
                 </div>
             </div>
             <div class="grid grid-cols-3 divide-x divide-white/10 bg-slate-900">
                 <div class="p-2 text-center">
-                    <p class="text-[11px] text-rose-500 font-black uppercase">GAS. FIJO</p>
+                    <p class="text-[11px] text-rose-500 font-black uppercase">Gastos<br>fijos</p>
                     <p id="sum-gas-fijo" class="text-rose-400 font-bold text-xs">0€</p>
                 </div>
                 <div class="p-2 text-center">
-                    <p class="text-[11px] text-orange-400 font-black uppercase">GAS. VAR</p>
+                    <p class="text-[11px] text-orange-400 font-black uppercase">Gastos<br>variables</p>
                     <p id="sum-gas-var" class="text-orange-300 font-bold text-xs">0€</p>
                 </div>
                 <div class="p-2 text-center">
-                    <p class="text-[11px] text-amber-500 font-black uppercase">GAS. EXTRA</p>
+                    <p class="text-[11px] text-amber-500 font-black uppercase">Gastos<br>extra</p>
                     <p id="sum-gas-extra" class="text-amber-400 font-bold text-xs">0€</p>
                 </div>
             </div>
         </div>
 
-        <button id="btn-clonar" onclick="clonarFijos()" class="w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[12px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors"><i class="fas fa-copy mr-2"></i> Clonar Fijos Mes Anterior</button>
+        <button id="btn-clonar" onclick="clonarFijos()" class="w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[12px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors"><i class="fas fa-copy mr-2"></i> Copiar los fijos del mes pasado</button>
 
         <div class="card border-l-4 border-blue-500 shadow-lg" id="card-form">
             <div class="flex gap-2 mb-3">
@@ -216,7 +216,7 @@
 
        <div class="mb-3">
             <div class="relative">
-                <input type="text" id="search-muro" placeholder="Buscar: Cat, Con, Tipo, Pago..." onkeyup="actualizarUI()" class="w-full !rounded-full shadow-sm border-none bg-white text-sm pl-10 placeholder:text-slate-500 dark:placeholder:text-slate-400 mb-1">
+                <input type="text" id="search-muro" placeholder="Buscar por categoría, concepto, tipo o pago..." onkeyup="actualizarUI()" class="w-full !rounded-full shadow-sm border-none bg-white text-sm pl-10 placeholder:text-slate-500 dark:placeholder:text-slate-400 mb-1">
                 <i class="fas fa-search absolute left-4 top-3.5 text-slate-500 dark:text-slate-400 text-sm"></i>
             </div>
             <!-- Píldoras de filtro rápido -->
@@ -229,14 +229,14 @@
                 <button type="button" onclick="setFiltroRapido('MAYOR_100')" data-filtro="MAYOR_100" class="pill-muro px-3 py-1 rounded-full text-[12px] font-black uppercase whitespace-nowrap bg-white text-slate-600 border border-slate-200">> 100 €</button>
             </div>
             <!-- Banner de Suma Dinámica al filtrar/buscar -->
-            <div id="suma-dinamica-muro" class="hidden mt-1.5 px-3.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs shadow-sm">
-                <span class="font-bold text-indigo-800"><i class="fas fa-calculator mr-1.5"></i><span id="suma-dinamica-count">0</span> movs.</span>
+            <div id="suma-dinamica-muro" class="hidden mt-1.5 px-3.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex flex-wrap items-center justify-between gap-x-2 text-xs shadow-sm">
+                <span class="font-bold text-indigo-800"><i class="fas fa-calculator mr-1.5"></i><span id="suma-dinamica-count">0</span> movimientos</span>
                 <span id="suma-dinamica-total" class="font-black text-indigo-950">0,00 €</span>
             </div>
             <div class="flex items-center justify-between px-2 mt-2">
                 <label class="flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" id="check-all" onchange="toggleAllBulk(this)" class="w-3.5 h-3.5 accent-indigo-500 rounded">
-                    <span class="text-[12px] font-black text-slate-500 uppercase">Sel. Visibles</span>
+                    <span class="text-[12px] font-black text-slate-500 uppercase">Seleccionar visibles</span>
                 </label>
                 <label class="flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" id="search-global" onchange="actualizarUI()" class="w-3.5 h-3.5 accent-blue-500 rounded">
@@ -251,13 +251,13 @@
                 <div class="flex gap-1">
                     <button onclick="aplicarBulk('fijo')" class="bg-indigo-600 text-white px-2 py-1.5 rounded-lg text-[11px] font-black uppercase hover:bg-indigo-700 active:scale-95 transition-transform shadow-sm">Fijos</button>
                     <button onclick="aplicarBulk('extra')" class="bg-orange-500 text-white px-2 py-1.5 rounded text-[11px] font-black uppercase hover:bg-orange-600 active:scale-95 transition-transform shadow-sm">Extras</button>
-                    <button onclick="aplicarBulk('var')" class="bg-slate-400 text-white px-2 py-1.5 rounded-lg text-[11px] font-black uppercase hover:bg-slate-500 active:scale-95 transition-transform shadow-sm">Var.</button>
+                    <button onclick="aplicarBulk('var')" class="bg-slate-400 text-white px-2 py-1.5 rounded-lg text-[11px] font-black uppercase hover:bg-slate-500 active:scale-95 transition-transform shadow-sm">Variables</button>
                 </div>
             </div>
         </div>
         
         <div id="contenedor-fijos-timeline" class="mb-4 hidden">
-            <h3 class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase mb-2 ml-2"><i class="fas fa-radar"></i> Radar de Fijos Pendientes</h3>
+            <h3 class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase mb-2 ml-2"><i class="fas fa-radar"></i> Fijos pendientes de este mes</h3>
             <div id="fijos-timeline" class="flex gap-2 overflow-x-auto pb-2 hide-scrollbar px-1"></div>
         </div>
 
@@ -266,27 +266,27 @@
 
     <div id="graficos" class="tab-content p-4 max-w-2xl mx-auto space-y-4 pb-24">
         <div class="card h-[380px] bg-gradient-to-b from-white to-slate-50">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-mountain text-emerald-500 mr-1"></i> Evolución de Riqueza (Patrimonio)</h3>
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-mountain text-emerald-500 mr-1"></i> Cómo crece tu patrimonio</h3>
             <div class="h-[280px]"><canvas id="chartEverest"></canvas></div>
         </div>
         <div class="card h-[380px]">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest"><i class="fas fa-bullseye text-rose-500 mr-1"></i> Top 5 Categorías de Gasto</h3>
-            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mb-4">(Excluye transferencias a Metas de Ahorro)</p>
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest"><i class="fas fa-bullseye text-rose-500 mr-1"></i> Las 5 categorías donde más gastas</h3>
+            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mb-4">(Sin contar los movimientos vinculados a huchas)</p>
             <div class="h-[280px]"><canvas id="chartTop5"></canvas></div>
         </div>
         <div class="card h-[350px]">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-flag-checkered text-blue-500 mr-1"></i> Comparativa Interanual</h3>
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-flag-checkered text-blue-500 mr-1"></i> Gasto mes a mes: este año y el anterior</h3>
             <div class="h-[280px]"><canvas id="chartInteranual"></canvas></div>
         </div>
         <div class="card" id="heatmap-card">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest"><i class="fas fa-fire-alt text-rose-400 mr-1"></i> Mapa de Calor Diario</h3>
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest"><i class="fas fa-fire-alt text-rose-400 mr-1"></i> Gasto de cada día del mes</h3>
             <div id="heatmap-grid" class="flex flex-wrap gap-1.5 justify-center"></div>
         </div>
     </div>
 
     <div id="huchas" class="tab-content p-4 max-w-2xl mx-auto pb-24">
         <div class="card border-l-4 border-purple-500 shadow-lg">
-            <h3 class="text-[12px] font-black text-purple-600 uppercase mb-3">Crear Recipiente</h3>
+            <h3 class="text-[12px] font-black text-purple-600 uppercase mb-3">Crear hucha</h3>
             <select id="hucha-tipo" class="font-bold text-xs uppercase bg-slate-50 w-full mb-2">
                 <option value="AHORRO">🎯 Meta de Ahorro / Inversión</option>
                 <option value="MONEDERO">👝 Monedero / Efectivo</option>
@@ -450,6 +450,27 @@
             const d = new Date(Date.UTC(y, mes - 1, dia));
             return d.getUTCFullYear() === y && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
         }
+        // Nombres de mes y fechas para leer en pantalla. Solo cambia lo que se ve:
+        // por dentro el mes sigue siendo "2026-12" y la fecha "2026-12-15".
+        const MESES_NOMBRE = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        const MESES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+        function nombreMes(periodo) {
+            const texto = String(periodo ?? '').trim();
+            const anual = texto.match(/^AÑO[-\s]?(\d{4})$/i);
+            if (anual) return 'año ' + anual[1];
+            const mensual = texto.match(/^(\d{4})-(0[1-9]|1[0-2])(?:-\d{2})?$/);
+            if (mensual) return MESES_NOMBRE[Number(mensual[2]) - 1] + ' de ' + mensual[1];
+            return texto;
+        }
+        function fechaLegible(fecha) {
+            const texto = String(fecha ?? '').trim();
+            if (!esFechaISOValida(texto)) return texto;
+            return Number(texto.slice(8, 10)) + ' ' + MESES_CORTO[Number(texto.slice(5, 7)) - 1] + ' ' + texto.slice(0, 4);
+        }
+        function mesCortoAnio(periodo) {
+            const mensual = String(periodo ?? '').trim().match(/^(\d{4})-(0[1-9]|1[0-2])$/);
+            return mensual ? MESES_CORTO[Number(mensual[2]) - 1] + ' ' + mensual[1].slice(2) : String(periodo ?? '');
+        }
         function nuevoId() {
             if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
             return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -545,7 +566,7 @@
         function textoResumenDB(datos) {
             const r = resumenDB(datos);
             let texto = r.movimientos + ' movimientos, ' + r.huchas + ' huchas y ' + r.presupuestos + ' presupuestos';
-            if (r.desde) texto += ', del ' + r.desde + ' al ' + r.hasta;
+            if (r.desde) texto += ', del ' + fechaLegible(r.desde) + ' al ' + fechaLegible(r.hasta);
             return texto;
         }
         // Importes en formato español: "1.234,56" -> 1234.56 ; "1.234" -> 1234 ; "1234.56" -> 1234.56
@@ -649,7 +670,7 @@
                 return norm.db;
             } catch (e) {
                 try { localStorage.setItem('FINANZAS_DATOS_CORRUPTOS_' + new Date().toISOString(), crudo); } catch (e2) { /* sin sitio */ }
-                avisoArranque = 'Tus datos guardados estaban dañados y no se han podido leer. Se ha conservado una copia del original en el navegador y la app arranca vacía. Si tienes una copia de seguridad (Backup), restáurala desde Ajustes.';
+                avisoArranque = 'Tus datos guardados estaban dañados y no se han podido leer. Se ha conservado una copia del original en el navegador y la app arranca vacía. Si tienes una copia de seguridad (Backup Total), restáurala desde Ajustes.';
                 return { movs: [], config: [], huchas: [] };
             }
         }
@@ -720,7 +741,7 @@
             const copia = leerCopiaAutomatica();
             if (!copia) return alert('Todavía no hay ninguna copia automática guardada.');
             const norm = normalizarDB(copia.datos);
-            if (!norm.ok || norm.descartados > 0) return alert('La copia automática está dañada y no se ha tocado nada. Restaura una copia manual (Backup) si la tienes.');
+            if (!norm.ok || norm.descartados > 0) return alert('La copia automática está dañada y no se ha tocado nada. Restaura tu Backup Total si lo tienes.');
             const fecha = new Date(copia.fecha);
             const fechaTexto = isNaN(fecha) ? copia.fecha : fecha.toLocaleString('es-ES');
             if (!confirm('¿Restaurar la copia automática del ' + fechaTexto + '?\n\nContiene ' + textoResumenDB(norm.db) + '.\n\nAntes de hacerlo se guardará tu estado actual como nueva copia automática, para que puedas volver atrás repitiendo esta misma acción.')) return;
@@ -743,7 +764,7 @@
         function confirmarCalculadora() { if (calcExpr !== "Error" && calcExpr !== "") { try { let finalVal = eval(calcExpr); document.getElementById('in-valor').value = parseFloat(finalVal).toFixed(2).replace('.', ','); } catch(e) {} } cerrarCalculadora(); }
 
         
-        function descargarBackupJSON() { const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db)); const node = document.createElement('a'); node.setAttribute("href", dataStr); node.setAttribute("download", "Backup_Finanzas_" + new Date().toISOString().slice(0,10) + ".json"); document.body.appendChild(node); node.click(); node.remove(); notificar("Backup Descargado"); }
+        function descargarBackupJSON() { const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db)); const node = document.createElement('a'); node.setAttribute("href", dataStr); node.setAttribute("download", "Backup_Finanzas_" + new Date().toISOString().slice(0,10) + ".json"); document.body.appendChild(node); node.click(); node.remove(); notificar("Backup Total descargado"); }
         function cargarBackupJSON(e) {
             const file = e.target.files[0];
             e.target.value = '';
@@ -787,7 +808,7 @@
     }
 
     if (datos.length === 0) {
-        alert("No hay movimientos registrados para el periodo seleccionado.");
+        alert(modo === 'ACTUAL' ? "No hay movimientos en " + nombreMes(mesSeleccionado) + " para exportar." : "No hay movimientos para exportar.");
         return;
     }
 
@@ -873,7 +894,7 @@ function importarDatosExcel(e) {
                 return alert('No se ha importado nada.\n\nFilas leídas: ' + rows.length + '\nDuplicados omitidos (ya los tenías): ' + duplicados + '\nFilas no válidas: ' + invalidas + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ' del Excel)' : '') + '\n\nRevisa que las columnas se llamen FECHA, TIPO, CATEGORIA, CONCEPTO e IMPORTE.');
             }
             const fechas = nuevos.map(m => m.fecha).sort();
-            let mensaje = '¿Importar ' + nuevos.length + ' movimiento(s) del Excel?\n\nDel ' + fechas[0] + ' al ' + fechas[fechas.length - 1] + '.';
+            let mensaje = '¿Importar ' + nuevos.length + ' movimiento(s) del Excel?\n\nDel ' + fechaLegible(fechas[0]) + ' al ' + fechaLegible(fechas[fechas.length - 1]) + '.';
             if (duplicados > 0) mensaje += '\nSe omitirán ' + duplicados + ' duplicado(s) que ya tienes (misma fecha, tipo, categoría, concepto e importe).';
             if (invalidas > 0) mensaje += '\nSe omitirán ' + invalidas + ' fila(s) no válida(s)' + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ')' : '') + '.';
             if (vinculosHucha > 0) mensaje += '\nSe conservarán ' + vinculosHucha + ' vínculo(s) a huchas.';
@@ -924,8 +945,8 @@ function importarDatosExcel(e) {
             if (!validacion.ok) { notificar(validacion.mensaje, null, 4000); const campo = document.getElementById(validacion.campo); if (campo) campo.focus(); return; }
             const nuevo = { id: idEditandoMov ? String(idEditandoMov) : nuevoId(), fecha: datos.fecha, tipo: tipoMuro, cat: datos.cat, con: datos.con, nota: document.getElementById('in-nota').value.trim(), valor: validacion.valor, pago: document.getElementById('in-pago').value, fijo: document.getElementById('in-fijo').checked, extra: document.getElementById('in-extra').checked, huchaId: null, huchaAccion: null };
             const editando = !!idEditandoMov;
-            let mensajeOk = "Guardado";
-            if(editando) { const idx = db.movs.findIndex(m => String(m.id) === String(idEditandoMov)); if(idx === -1) return notificar("Ese movimiento ya no existe"); const old = db.movs[idx]; nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; db.movs[idx] = nuevo; mensajeOk = "Actualizado"; } else { db.movs.push(nuevo); }
+            let mensajeOk = "Movimiento guardado";
+            if(editando) { const idx = db.movs.findIndex(m => String(m.id) === String(idEditandoMov)); if(idx === -1) return notificar("Ese movimiento ya no existe"); const old = db.movs[idx]; nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; db.movs[idx] = nuevo; mensajeOk = "Movimiento actualizado"; } else { db.movs.push(nuevo); }
             if (!save()) return;
             notificar(mensajeOk);
             if (editando) { cancelarEdicion(); return; }
@@ -987,21 +1008,21 @@ function importarDatosExcel(e) {
             document.getElementById('btn-cancelar').classList.add('hidden');
         }
         function clonarFijos() {
-            if (mesSeleccionado.startsWith('AÑO')) return notificar("No disp en Anual");
+            if (mesSeleccionado.startsWith('AÑO')) return notificar("Esto solo se puede hacer en un mes concreto, no en la vista de todo el año.", null, 4000);
             let [anio, mes] = mesSeleccionado.split('-').map(Number);
             mes -= 1;
             if (mes === 0) { mes = 12; anio -= 1; }
             const mesPasado = `${anio}-${String(mes).padStart(2, '0')}`;
 
             const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo);
-            if (!prevs.length) return notificar(`Sin fijos en ${mesPasado}`);
+            if (!prevs.length) return notificar(`En ${nombreMes(mesPasado)} no hay movimientos fijos para copiar.`, null, 4000);
             const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo);
             const clones = prevs.filter(m => !actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1))
                 .map(m => ({ ...m, id: nuevoId(), fecha: mesSeleccionado + "-01", nota: "" }));
-            if (!clones.length) return notificar("Nada nuevo");
-            if (!guardarCopiaAutomatica('antes de clonar los fijos')) return;
+            if (!clones.length) return notificar(`Los fijos de ${nombreMes(mesPasado)} ya están copiados en este mes.`, null, 4000);
+            if (!guardarCopiaAutomatica('antes de copiar los fijos del mes pasado')) return;
             db.movs.push(...clones);
-            if (save()) notificar(`Clonados ${clones.length}`);
+            if (save()) notificar(`Copiados ${clones.length} fijo(s) de ${nombreMes(mesPasado)} a ${nombreMes(mesSeleccionado)}`, null, 4000);
         }        
         function toggleAllBulk(checkbox) {
             const cbs = document.querySelectorAll('.bulk-cb');
@@ -1024,7 +1045,7 @@ function importarDatosExcel(e) {
         function aplicarBulk(tipoDeseado) {
             const cbs = document.querySelectorAll('.bulk-cb:checked');
             if(cbs.length === 0) return;
-            if(!confirm(`¿Cambiar estos ${cbs.length} movimientos?`)) return;
+            if(!confirm(`¿Aplicar el cambio a estos ${cbs.length} movimientos?`)) return;
             
             const ids = Array.from(cbs).map(cb => cb.value);
             db.movs.forEach(m => {
@@ -1034,7 +1055,7 @@ function importarDatosExcel(e) {
                     else if(tipoDeseado === 'var') { m.fijo = false; m.extra = false; }
                 }
             });
-            if (save()) notificar("Actualización masiva completada");
+            if (save()) notificar(`Movimientos actualizados: ${cbs.length}`);
         }
 
         function actualizarUI() {
@@ -1063,12 +1084,12 @@ function importarDatosExcel(e) {
             selMes.innerHTML = nombresMes.map(m => `<option value="${m.v}" class="${m.v==='ANUAL'?'font-bold bg-yellow-100 text-yellow-800':''}">${m.t}</option>`).join('');
             selMes.value = mesActivo;
         }
-        document.getElementById('mes-header').innerText = esAnual ? `RESUMEN ANUAL ${anioActivo}` : `${mesSeleccionado}`;
+        document.getElementById('mes-header').innerText = nombreMes(mesSeleccionado);
             
             const isGlobalSearch = document.getElementById('search-global').checked;
             let movs = [];
-            if(isGlobalSearch) { movs = db.movs; document.getElementById('label-acumulado').innerText = "BÚSQUEDA GLOBAL"; document.getElementById('label-acumulado').className = "text-[12px] text-blue-500 font-bold uppercase mt-2"; } 
-            else { movs = mesSeleccionado.startsWith('AÑO') ? db.movs.filter(m => m.fecha.startsWith(mesSeleccionado.split('-')[1])) : db.movs.filter(m => m.fecha.startsWith(mesSeleccionado)); document.getElementById('label-acumulado').innerText = "AÑO COMPLETO"; document.getElementById('label-acumulado').className = mesSeleccionado.startsWith('AÑO') ? "text-[12px] text-yellow-500 font-bold uppercase mt-2" : "hidden"; }
+            if(isGlobalSearch) { movs = db.movs; document.getElementById('label-acumulado').innerText = "TODOS LOS MESES"; document.getElementById('label-acumulado').className = "text-[12px] text-blue-500 font-bold uppercase mt-2"; } 
+            else { movs = mesSeleccionado.startsWith('AÑO') ? db.movs.filter(m => m.fecha.startsWith(mesSeleccionado.split('-')[1])) : db.movs.filter(m => m.fecha.startsWith(mesSeleccionado)); document.getElementById('label-acumulado').innerText = "TODO EL AÑO"; document.getElementById('label-acumulado').className = mesSeleccionado.startsWith('AÑO') ? "text-[12px] text-yellow-500 font-bold uppercase mt-2" : "hidden"; }
             document.getElementById('btn-clonar').className = (mesSeleccionado.startsWith('AÑO') || isGlobalSearch) ? "hidden" : "w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[12px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors";
             
            window.filtroRapidoMuro = window.filtroRapidoMuro || 'TODOS';
@@ -1105,7 +1126,7 @@ function importarDatosExcel(e) {
                 let textoSuma = '';
                 if (totalIng > 0 && totalGas === 0) textoSuma = `+${totalIng.toFixed(2)} €`;
                 else if (totalGas > 0 && totalIng === 0) textoSuma = `-${totalGas.toFixed(2)} €`;
-                else textoSuma = `Ing: ${totalIng.toFixed(2)} € | Gas: ${totalGas.toFixed(2)} € (Neto: ${neto >= 0 ? '+' : ''}${neto.toFixed(2)} €)`;
+                else textoSuma = `Ingresos: ${totalIng.toFixed(2)} € · Gastos: ${totalGas.toFixed(2)} € (Neto: ${neto >= 0 ? '+' : ''}${neto.toFixed(2)} €)`;
                 document.getElementById('suma-dinamica-total').innerText = textoSuma;
                 panelSuma.classList.remove('hidden');
             } else {
@@ -1170,10 +1191,10 @@ function importarDatosExcel(e) {
                 if(tasa >= 0) kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-emerald-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-up"></i> Ahorro: ${tasa.toFixed(1)}%</span>`; 
                 else kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-down"></i> Déficit: ${Math.abs(tasa).toFixed(1)}%</span>`; 
             } else if (gastosConsumo > 0) { 
-                kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0">Solo consumo</span>`; 
+                kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0">Sin ingresos, solo gastos</span>`; 
             }
             if (gastosAhorro > 0) {
-                kpiHtml += `<span class="bg-purple-900/30 px-2.5 py-1 rounded-full border border-purple-800/50 text-[12px] text-purple-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-seedling"></i> Meta: ${gastosAhorro.toFixed(0)}€</span>`;
+                kpiHtml += `<span class="bg-purple-900/30 px-2.5 py-1 rounded-full border border-purple-800/50 text-[12px] text-purple-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-seedling"></i> Apartado en huchas: ${gastosAhorro.toFixed(0)}€</span>`;
             }
             document.getElementById('kpi-ahorro').innerHTML = kpiHtml;
 
@@ -1183,7 +1204,7 @@ function importarDatosExcel(e) {
                 const diaActual = td.getDate() || 1;
                 const proyectado = fijoConsumo + ((varConsumo / diaActual) * diasMes);
                 if(proyectado > 0) {
-                    document.getElementById('oraculo-text').innerHTML = `<i class="fas fa-crystal-ball"></i> Proyección fin mes: <b>${proyectado.toFixed(0)}€</b> (Consumo)`;
+                    document.getElementById('oraculo-text').innerHTML = `<i class="fas fa-crystal-ball"></i> Gasto previsto a fin de mes: <b>${proyectado.toFixed(0)}€</b>`;
                     document.getElementById('oraculo-text').classList.remove('hidden');
                 } else {
                     document.getElementById('oraculo-text').classList.add('hidden');
@@ -1195,7 +1216,7 @@ function importarDatosExcel(e) {
             renderFijosTimeline(movs); 
 
             document.getElementById('lista-movs').innerHTML = movs.sort((a,b) => new Date(b.fecha)-new Date(a.fecha) || String(b.id).localeCompare(String(a.id))).map(m => {
-                let tag = m.fijo ? '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">FIJO</span>' : (m.extra ? '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">EXTRA</span>' : '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">VAR</span>');
+                let tag = m.fijo ? '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">FIJO</span>' : (m.extra ? '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">EXTRA</span>' : '<span class="text-[11px] font-black px-1.5 bg-white/60 text-slate-700 rounded shadow-sm">VARIABLE</span>');
                 
                 let huchaTag = '';
                 if(m.huchaId) {
@@ -1213,7 +1234,7 @@ function importarDatosExcel(e) {
                         <div class="truncate flex-1 pr-1">
                             <div class="flex items-center gap-2 mb-1">
                                 <span class="text-[11px] font-black text-slate-600 bg-white/60 px-1.5 rounded uppercase shadow-sm">${escapeHtml(m.cat)}</span>
-                                <span class="text-[12px] text-slate-500 font-bold">${m.fecha.slice(8,10)}/${m.fecha.slice(5,7)} ${isGlobalSearch ? `<span class="text-slate-500 dark:text-slate-400">(${m.fecha.slice(0,4)})</span>` : ''}</span>
+                                <span class="text-[12px] text-slate-500 font-bold whitespace-nowrap">${fechaLegible(m.fecha)}</span>
                             </div>
                             <p class="font-black text-xs uppercase text-slate-800 leading-tight">${escapeHtml(m.con)}</p>
                             ${m.nota ? `<p class="text-[12px] text-slate-600 italic mt-0.5 truncate">${escapeHtml(m.nota)}</p>` : ''}
@@ -1269,8 +1290,8 @@ function importarDatosExcel(e) {
             const n = document.getElementById('hucha-nombre').value.toUpperCase(); 
             const m = parseFloat(document.getElementById('hucha-meta').value); 
             const tipo = document.getElementById('hucha-tipo').value;
-            if(!n) return notificar("Falta nombre"); 
-            let mensajeHucha = "Creado"; if(idEditandoHucha) { const h = db.huchas.find(x => String(x.id) === String(idEditandoHucha)); if(h) { h.nombre = n; h.meta = m; h.tipo = tipo; } mensajeHucha = "Actualizado"; } 
+            if(!n) return notificar("Falta el nombre de la hucha.", null, 4000); 
+            let mensajeHucha = "Hucha creada"; if(idEditandoHucha) { const h = db.huchas.find(x => String(x.id) === String(idEditandoHucha)); if(h) { h.nombre = n; h.meta = m; h.tipo = tipo; } mensajeHucha = "Hucha actualizada"; } 
             else { db.huchas.push({id:nuevoId(), nombre:n, meta:m||0, tipo:tipo}); } 
             if (save()) { notificar(mensajeHucha); cancelarEditHucha(); } 
         }
@@ -1287,7 +1308,7 @@ function toggleCerrarHucha(id) {
     const h = db.huchas.find(x => String(x.id) === String(id));
     if (!h) return;
     h.cerrada = !h.cerrada;
-    if (save()) notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+    if (save()) notificar(h.cerrada ? "Hucha cerrada (está en Cerradas)" : "Hucha abierta de nuevo");
 }
 
 window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
@@ -1296,7 +1317,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const h = db.huchas.find(x => String(x.id) === String(id));
             if (!h) return;
             h.cerrada = !h.cerrada;
-            if (save()) notificar(h.cerrada ? "Hucha archivada (Cierre)" : "Hucha reactivada");
+            if (save()) notificar(h.cerrada ? "Hucha cerrada (está en Cerradas)" : "Hucha abierta de nuevo");
         }
 
         function renderHuchas() {
@@ -1319,7 +1340,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const visibles = todas.filter(h => window.filtroHuchas === 'CERRADAS' ? h.cerrada : !h.cerrada);
 
             if (visibles.length === 0) {
-                html += `<p class="text-center text-xs text-slate-500 dark:text-slate-400 py-8 italic">No hay recipientes en ${window.filtroHuchas === 'CERRADAS' ? 'Cerradas' : 'Activas'}</p>`;
+                html += `<p class="text-center text-xs text-slate-500 dark:text-slate-400 py-8 italic">No hay huchas ${window.filtroHuchas === 'CERRADAS' ? 'cerradas' : 'activas'}</p>`;
                 list.innerHTML = html;
                 return;
             }
@@ -1389,10 +1410,10 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     if (mesesOrdenados.length > 0) {
                         itemsHtml = mesesOrdenados.map(mes => {
                             const gm = gruposMes[mes];
-                            const mesLabel = `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
+                            const mesLabel = nombreMes(mes);
                             const movsHtml = gm.movs.map(m => {
                                 let etiquetaEfectivo = (m.pago && m.pago.toUpperCase() === 'EFECTIVO') ? '<span class="bg-emerald-100 text-emerald-700 text-[11px] font-black px-1 py-0.5 rounded ml-2">EFECTIVO</span>' : '';
-                                return `<div class="pl-6 pr-3 py-1.5 border-b border-slate-50 flex justify-between items-center text-[12px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase text-[11px]">${escapeHtml(m.con)}${m.huchaId != h.id ? '<span class="text-[11px] text-indigo-400 font-bold">(Auto)</span>' : ''}</span><span class="text-slate-500 dark:text-slate-400 text-[11px] flex items-center">${m.fecha}${etiquetaEfectivo}</span></div><span class="font-black ${m._isResta ? 'text-rose-500' : 'text-emerald-500'}">${m._isResta ? '-' : '+'}${m.valor.toFixed(2)}€</span></div>`;
+                                return `<div class="pl-6 pr-3 py-1.5 border-b border-slate-50 flex justify-between items-center text-[12px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase text-[11px]">${escapeHtml(m.con)}${m.huchaId != h.id ? '<span class="text-[11px] text-indigo-400 font-bold">(incluido solo)</span>' : ''}</span><span class="text-slate-500 dark:text-slate-400 text-[11px] flex items-center">${fechaLegible(m.fecha)}${etiquetaEfectivo}</span></div><span class="font-black ${m._isResta ? 'text-rose-500' : 'text-emerald-500'}">${m._isResta ? '-' : '+'}${m.valor.toFixed(2)}€</span></div>`;
                             }).join('');
                             const ingresosHtml = gm.aportado > 0 ? `<span class="text-emerald-600 mr-1">+${gm.aportado.toFixed(0)}€</span>` : '';
                             return `<div class="border-t border-slate-100 bg-slate-50/50"><button type="button" onclick="toggleMesHucha(this)" class="w-full text-left p-2 flex justify-between items-center outline-none hover:bg-slate-100 transition-colors"><div class="flex items-center gap-2"><i class="fas fa-chevron-right text-[12px] text-slate-500 dark:text-slate-400 transition-transform duration-200"></i><span class="font-black text-[12px] text-slate-700">${mesLabel}</span></div><div class="text-[11px] font-bold">${ingresosHtml}<span class="text-rose-500">-${gm.gastado.toFixed(0)}€</span></div></button><div class="hidden bg-white pb-1">${movsHtml}</div></div>`;
@@ -1404,11 +1425,11 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                         if (m.huchaId == h.id && m.huchaAccion === 'resta') isResta = true;
                         if (m.huchaId == h.id && m.huchaAccion === 'suma') isResta = false;
                         let etiquetaEfectivo = (m.pago && m.pago.toUpperCase() === 'EFECTIVO') ? '<span class="bg-emerald-100 text-emerald-700 text-[11px] font-black px-1 py-0.5 rounded ml-2">EFECTIVO</span>' : '';
-                        return `<div class="pl-4 pr-2 py-2 border-t border-slate-50 bg-slate-50/50 flex justify-between items-center text-[12px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase">${escapeHtml(m.con)}</span><span class="text-slate-500 dark:text-slate-400 flex items-center">${m.fecha} ${etiquetaEfectivo}</span></div><span class="font-black ${isResta ? 'text-rose-500' : 'text-emerald-500'}">${isResta ? '-' : '+'}${m.valor}€</span></div>`;
+                        return `<div class="pl-4 pr-2 py-2 border-t border-slate-50 bg-slate-50/50 flex justify-between items-center text-[12px]"><div class="flex flex-col"><span class="font-bold text-slate-600 uppercase">${escapeHtml(m.con)}</span><span class="text-slate-500 dark:text-slate-400 flex items-center">${fechaLegible(m.fecha)} ${etiquetaEfectivo}</span></div><span class="font-black ${isResta ? 'text-rose-500' : 'text-emerald-500'}">${isResta ? '-' : '+'}${m.valor}€</span></div>`;
                     }).join('') : '<p class="text-center text-[11px] text-slate-500 dark:text-slate-400 py-2 italic">Sin movimientos</p>';
                 }
 
-                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-500 dark:text-slate-400 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${escapeHtml(h.nombre)} <span class="text-[11px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2.5 items-center"><button type="button" onclick="toggleCerrarHucha(${idArg(h.id)}); event.stopPropagation();" title="${h.cerrada ? 'Reabrir hucha' : 'Cerrar/Archivar hucha'}" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600"><i class="fas ${h.cerrada ? 'fa-lock-open' : 'fa-archive'}"></i></button><button type="button" onclick="editarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button type="button" onclick="borrarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-slate-500 dark:text-slate-400 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
+                html += `<div class="card p-0 shadow-sm border border-slate-100 overflow-hidden border-l-4 border-${colorTema}-500"><div onclick="toggleAccordion(this)" class="p-3 bg-white cursor-pointer flex flex-col gap-2 relative z-10"><div class="flex justify-between items-center mb-1"><div class="flex items-center gap-2"><i class="fas fa-chevron-down text-slate-500 dark:text-slate-400 text-xs rotate-icon"></i><h4 class="font-black text-sm uppercase text-${colorTema}-800">${escapeHtml(h.nombre)} <span class="text-[11px] bg-${colorTema}-100 text-${colorTema}-600 px-1 rounded ml-1">${nombreEtiqueta}</span></h4></div><div class="flex gap-2.5 items-center"><button type="button" onclick="toggleCerrarHucha(${idArg(h.id)}); event.stopPropagation();" title="${h.cerrada ? 'Abrir hucha de nuevo' : 'Cerrar hucha'}" class="text-slate-500 dark:text-slate-400 hover:text-indigo-600"><i class="fas ${h.cerrada ? 'fa-lock-open' : 'fa-archive'}"></i></button><button type="button" onclick="editarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-blue-400 hover:text-blue-600"><i class="fas fa-pencil-alt"></i></button><button type="button" onclick="borrarHucha(${idArg(h.id)}); event.stopPropagation();" class="text-slate-500 dark:text-slate-400 hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>${statsHtml}${h.meta > 0 ? `<div class="w-full h-2 bg-slate-100 rounded-full"><div class="h-full bg-${colorTema}-500 rounded-full" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>` : ''}</div><div class="accordion-content bg-white">${itemsHtml}</div></div>`;
             });
             list.innerHTML = html;
         }
@@ -1449,7 +1470,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             if(m) { 
                 m.huchaId = String(hId); 
                 m.huchaAccion = accion || 'suma';
-                if (save()) notificar("Asignado"); 
+                if (save()) notificar("Movimiento vinculado a la hucha"); 
             } 
             cerrarModalHucha(); 
             renderHuchas(); // <-- AÑADIDO PARA REFRESCAR LA PANTALLA
@@ -1457,7 +1478,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
 
         function desvincularHucha() { 
             const m = db.movs.find(x => x.id == movParaHucha); 
-            if(m) { m.huchaId = null; m.huchaAccion = null; if (save()) notificar("Desvinculado"); } 
+            if(m) { m.huchaId = null; m.huchaAccion = null; if (save()) notificar("Movimiento desvinculado de la hucha"); } 
             cerrarModalHucha(); 
             renderHuchas(); // <-- AÑADIDO PARA REFRESCAR LA PANTALLA
         }
@@ -1486,14 +1507,14 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     extra: c.extra || false
                 });
             });
-            if (save()) { if (typeof renderControl === 'function') renderControl(); notificar(`Presupuestos ${anioDestino} creados`); }
+            if (save()) { if (typeof renderControl === 'function') renderControl(); notificar(`Presupuestos de ${anioDestino} creados copiando los de ${anioOrigen}`); }
         }
 
         function guardarConfig() {
             const anioActivo = getAnioActivoCfg();
             const t=document.getElementById('cfg-tipo').value; const c=document.getElementById('cfg-cat').value.trim().toUpperCase(); const co=document.getElementById('cfg-con').value.trim().toUpperCase(); const i=parseFloat(document.getElementById('cfg-imp').value)||0; const extra = document.getElementById('cfg-extra').checked;
-            if(!c) return notificar("Falta categoría");
-            let mensajeCfg = "Creado"; if(idEditandoCfg) { const cfg = db.config.find(x => String(x.id) === String(idEditandoCfg)); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; if(!cfg.anio) cfg.anio=anioActivo; } mensajeCfg = "Actualizado"; } else { db.config.push({id:nuevoId(), anio:anioActivo, tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); }
+            if(!c) return notificar("Falta la categoría del presupuesto.", null, 4000);
+            let mensajeCfg = "Presupuesto creado"; if(idEditandoCfg) { const cfg = db.config.find(x => String(x.id) === String(idEditandoCfg)); if(cfg) { cfg.tipo=t; cfg.categoria=c; cfg.concepto=co; cfg.importe=i; cfg.extra=extra; if(!cfg.anio) cfg.anio=anioActivo; } mensajeCfg = "Presupuesto actualizado"; } else { db.config.push({id:nuevoId(), anio:anioActivo, tipo:t, categoria:c, concepto:co, importe:i, extra:extra}); }
             if (save()) { notificar(mensajeCfg); cancelarEditCfg(); }
         }
         function editarCfg(id) { const c = db.config.find(x => String(x.id) === String(id)); if(!c) return; idEditandoCfg = String(id); document.getElementById('cfg-tipo').value = c.tipo; document.getElementById('cfg-cat').value = c.categoria; document.getElementById('cfg-con').value = c.concepto; document.getElementById('cfg-imp').value = c.importe; document.getElementById('cfg-extra').checked = c.extra || false; document.getElementById('btn-save-cfg').innerText = "Actualizar"; document.getElementById('btn-cancel-cfg').classList.remove('hidden'); }
@@ -1512,7 +1533,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 list.innerHTML = `
                     <div class="p-4 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-center space-y-3">
                         <p class="text-xs font-bold text-slate-500">No hay presupuestos configurados para ${anioActivo}</p>
-                        ${hayPrevio ? `<button onclick="clonarPresupuestosAnioAnterior()" class="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-xl text-[12px] font-black uppercase shadow hover:bg-indigo-700 transition-colors"><i class="fas fa-copy mr-1.5"></i> Clonar presupuestos de ${anioPrevio} a ${anioActivo}</button>` : ''}
+                        ${hayPrevio ? `<button onclick="clonarPresupuestosAnioAnterior()" class="w-full bg-indigo-600 text-white py-2.5 px-4 rounded-xl text-[12px] font-black uppercase shadow hover:bg-indigo-700 transition-colors"><i class="fas fa-copy mr-1.5"></i> Copiar los presupuestos de ${anioPrevio} a ${anioActivo}</button>` : ''}
                     </div>`;
                 return;
             }
@@ -1596,7 +1617,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 if(charts.top5) charts.top5.destroy();
                 charts.top5 = new Chart(ctxTop5, {
                     type: 'bar',
-                    data: { labels: sortedCats, datasets: [{ label: 'Gasto Consumo', data: top5Values, backgroundColor: ['#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6'], borderRadius: 4 }] },
+                    data: { labels: sortedCats, datasets: [{ label: 'Gasto', data: top5Values, backgroundColor: ['#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6'], borderRadius: 4 }] },
                     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false}, tooltip: {enabled: true}, datalabels: {color: '#9f1239', anchor: 'end', align: 'start', formatter: (v) => v.toFixed(0)+'€', font: {size: 11, weight: 'bold'} } }, scales: { x: {display: false}, y: {grid: {display: false}, ticks: {font: {size: 11, weight: 'bold'}}} } }
                 });
             }
@@ -1637,7 +1658,7 @@ const ctxEverest = document.getElementById('chartEverest');
                         if (esInv(m)) runningInversion += val;
                     }
                 });
-                labelsEverest.push(mes.slice(5, 7) + '/' + mes.slice(2, 4));
+                labelsEverest.push(mesCortoAnio(mes));
                 dataLiquidez.push(runningLiquidez);
                 dataInversion.push(runningInversion);
             });
@@ -1649,7 +1670,7 @@ const ctxEverest = document.getElementById('chartEverest');
                     labels: labelsEverest,
                     datasets: [
                         {
-                            label: 'Liquidez',
+                            label: 'Disponible',
                             data: dataLiquidez,
                             borderColor: '#10b981',
                             backgroundColor: 'rgba(16, 185, 129, 0.25)',
@@ -1677,14 +1698,14 @@ const ctxEverest = document.getElementById('chartEverest');
                             callbacks: {
                                 footer: function(items) {
                                     const total = items.reduce((s, it) => s + (it.parsed.y || 0), 0);
-                                    return 'Patrimonio Total: ' + total.toFixed(2) + '€';
+                                    return 'Patrimonio: ' + total.toFixed(2) + '€';
                                 }
                             }
                         },
                         datalabels: { display: false }
                     },
                     scales: {
-                        x: { ticks: { font: { size: 8 }, maxTicksLimit: 6 } },
+                        x: { ticks: { font: { size: 11 }, maxTicksLimit: 6 } },
                         y: {
                             stacked: true,
                             ticks: { font: { size: 11 }, callback: function(value) { return value + '€'; } }
@@ -1790,17 +1811,17 @@ const ctxEverest = document.getElementById('chartEverest');
                 const saludHtml = `
                     <div class="grid grid-cols-3 gap-2 mb-4">
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
-                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tasa Ahorro</p>
+                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Parte que ahorras</p>
                             <p class="text-sm font-black ${tasaAhorro >= 20 ? 'text-emerald-600' : (tasaAhorro >= 0 ? 'text-amber-500' : 'text-rose-600')} mt-0.5">${tasaAhorro.toFixed(1)}%</p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Meta ≥ 20%</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Objetivo: 20% o más</p>
                         </div>
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
                             <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Colchón</p>
                             <p class="text-sm font-black text-indigo-600 mt-0.5">${mesesRunway.toFixed(1)} <span class="text-[11px] font-bold">meses</span></p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${liquidezActual.toFixed(0)}€ liq.</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${liquidezActual.toFixed(0)}€ disponibles</p>
                         </div>
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
-                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Peso Fijos</p>
+                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Parte en fijos</p>
                             <p class="text-sm font-black ${pesoFijos <= 55 ? 'text-slate-700' : 'text-amber-600'} mt-0.5">${pesoFijos.toFixed(0)}%</p>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${gasFijosPeriodo.toFixed(0)}€ fijos</p>
                         </div>
@@ -1858,9 +1879,9 @@ const ctxEverest = document.getElementById('chartEverest');
                     });
 
                     let html = `<div class="bg-white p-3 shadow-md rounded-2xl mb-4 border-l-4 ${colorBorde}">
-                                    <div class="flex items-center justify-between mb-2">
-                                        <h3 class="font-black text-sm text-${colorTexto}-700 uppercase tracking-wider">${tipo} (${esVistaAnual ? 'ANUAL' : 'MES ' + mesActual})</h3>
-                                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Comp. vs ${anioAnterior}</span>
+                                    <div class="flex flex-wrap items-center justify-between gap-x-2 mb-2">
+                                        <h3 class="font-black text-sm text-${colorTexto}-700 uppercase tracking-wider">${tipo} de ${esVistaAnual ? 'todo el año ' + anioActual : nombreMes(periodoGlobal)}</h3>
+                                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">Comparado con ${esVistaAnual ? anioAnterior : nombreMes(periodoAnterior)}</span>
                                     </div>
                                     <div class="overflow-x-hidden">
                                     <table class="w-full text-left whitespace-nowrap" style="table-layout: fixed;">
@@ -1868,8 +1889,8 @@ const ctxEverest = document.getElementById('chartEverest');
                                             <tr>
                                                 <th class="p-1 font-bold w-[43%]">Categoría / Concepto</th>
                                                 <th class="p-1 font-bold text-right w-[19%]">Objetivo</th>
-                                                <th class="p-1 font-bold text-right w-[19%]">Real / ${anioAnterior.slice(2)}</th>
-                                                <th class="p-1 font-bold text-right w-[19%]">Desv. (%)</th>
+                                                <th class="p-1 font-bold text-right w-[19%]">Real y diferencia</th>
+                                                <th class="p-1 font-bold text-right w-[19%]">Diferencia</th>
                                             </tr>
                                         </thead>
                                         <tbody class="divide-y divide-slate-50">`;
@@ -1881,11 +1902,11 @@ const ctxEverest = document.getElementById('chartEverest');
 
                     const formatYoY = (actual, anterior) => {
                         if (anterior <= 0 && actual <= 0) return '';
-                        if (anterior <= 0) return `<br><span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">(${anioAnterior.slice(2)}: 0€)</span>`;
+                        if (anterior <= 0) return `<br><span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">(en ${anioAnterior}: 0€)</span>`;
                         const diff = actual - anterior;
                         const favorable = esIngreso ? (diff >= 0) : (diff <= 0);
                         const color = diff === 0 ? 'text-slate-500 dark:text-slate-400' : (favorable ? 'text-emerald-500' : 'text-rose-500');
-                        return `<br><span class="text-[11px] ${color} font-bold">${diff > 0 ? '+' : ''}${diff.toFixed(0)}€ vs ${anioAnterior.slice(2)}</span>`;
+                        return `<br><span class="text-[11px] ${color} font-bold">${diff > 0 ? '+' : ''}${diff.toFixed(0)}€ que en ${anioAnterior}</span>`;
                     };
 
                     if (catKeys.length === 0) {
@@ -2146,7 +2167,7 @@ const ctxEverest = document.getElementById('chartEverest');
 
      checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); setTipoMuro(leerUltimoTipo()); actualizarUI(); actualizarInfoCopiaAuto();
      if (avisoArranque) setTimeout(() => alert('⚠️ ' + avisoArranque), 600);
-      const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda hacer Backup"), 3000); }
+      const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda descargar tu Backup Total", null, 4000), 3000); }
     </script> <!-- 🔥 ESTA ES LA LÍNEA QUE FALTABA 🔥 -->
 
     <script>
@@ -2159,11 +2180,11 @@ const ctxEverest = document.getElementById('chartEverest');
       }
   function borrarMesMasivo() {
     // Pedimos al usuario el mes en formato AAAA-MM
-    const mes = prompt("Introduce el mes que quieres borrar al completo (Formato AAAA-MM, ej: 2024-09):");
+    const mes = prompt("Escribe el mes que quieres borrar entero, con año y mes. Por ejemplo, 2026-12 para diciembre de 2026:");
     
     // Si cancela o el formato es incorrecto, no hacemos nada
     if (!mes || !/^\d{4}-\d{2}$/.test(mes)) {
-        if(mes) alert("Formato incorrecto. Debe ser AAAA-MM (ej: 2024-09)");
+        if(mes) alert("No se ha entendido el mes y no se ha borrado nada. Escríbelo como 2026-12, que es diciembre de 2026.");
         return;
     }
     
@@ -2172,20 +2193,20 @@ const ctxEverest = document.getElementById('chartEverest');
     
     if (movsBorrados.length > 0) {
         // Pedimos confirmación de seguridad
-        if (confirm(`Se han encontrado ${movsBorrados.length} movimientos en el mes ${mes}.\n\n¿ESTÁS SEGURO DE QUE QUIERES BORRARLOS TODOS? Antes se guardará una copia automática, que podrás restaurar desde Ajustes si te arrepientes.`)) {
-            if (!guardarCopiaAutomatica('antes de borrar el mes ' + mes)) return;
+        if (confirm(`Se han encontrado ${movsBorrados.length} movimientos en ${nombreMes(mes)}.\n\n¿ESTÁS SEGURO DE QUE QUIERES BORRARLOS TODOS? Antes se guardará una copia automática, que podrás restaurar desde Ajustes si te arrepientes.`)) {
+            if (!guardarCopiaAutomatica('antes de borrar ' + nombreMes(mes))) return;
             const anteriores = db.movs;
             db.movs = db.movs.filter(m => !m.fecha.startsWith(mes));
             if (save()) {
                 if (typeof renderControl === 'function') renderControl();
-                alert(`✅ Se han borrado ${movsBorrados.length} movimientos correctamente.`);
+                alert(`✅ Se han borrado los ${movsBorrados.length} movimientos de ${nombreMes(mes)}.`);
             } else {
                 db.movs = anteriores;
                 actualizarUI();
             }
         }
     } else {
-        alert(`No se han encontrado movimientos para el mes ${mes}.`);
+        alert(`No se han encontrado movimientos en ${nombreMes(mes)}.`);
     }
 }
     </script>
