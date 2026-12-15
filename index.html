@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.38</title>
+    <title>FINANZAS V21.39</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.38</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.39</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -467,6 +467,19 @@
         </div>
     </div>
 
+    <div id="modal-importacion" class="fixed inset-0 bg-black/50 hidden z-[120] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-5 w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 class="font-black text-sm uppercase mb-3 text-center">Vista previa de la importación</h3>
+            <div id="importacion-resumen" class="text-[12px] font-bold text-slate-600 space-y-1 mb-3"></div>
+            <div id="importacion-grupos" class="space-y-3"></div>
+            <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-3">Antes de importar se guardará una copia automática de tus datos actuales.</p>
+            <div class="flex gap-2 mt-4">
+                <button onclick="cancelarImportacionExcel()" class="flex-1 bg-slate-100 text-slate-700 py-3 rounded-xl font-black text-[12px] uppercase">Cancelar</button>
+                <button onclick="confirmarImportacionExcel()" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700">Importar</button>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-calc" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[110] flex items-end justify-center p-0">
         <div class="bg-white w-full max-w-md rounded-t-3xl p-5 pb-safe shadow-[0_-10px_40px_rgba(0,0,0,0.3)]" style="animation: slideUp 0.3s ease-out;">
             <div class="flex justify-between items-center mb-4">
@@ -730,6 +743,175 @@
             if (!String(datos.con || '').trim()) return { ok: false, campo: 'in-con', mensaje: 'Falta el concepto. Elige uno de la lista.' };
             return { ok: true, valor: Math.round(valor * 100) / 100 };
         }
+
+        // Comparación de nombres sin acentos, sin mayúsculas y con espacios normalizados:
+        // "Pensión", "PENSION" y " pension " son el mismo nombre.
+        function claveNombre(texto) { return textoNorm(texto).replace(/\s+/g, ' '); }
+        function textoLimpio(texto) { return aTexto(texto).trim().replace(/\s+/g, ' '); }
+        // Busca en la configuración (Ajustes) la pareja categoría/concepto del Excel.
+        // Si encaja, manda la grafía de la app. Si solo encaja la categoría, se conserva
+        // esa grafía y el concepto queda como viene en el Excel (grupo no asignado).
+        function buscarConfigImportacion(config, tipo, catExcel, conExcel, anio) {
+            const catClave = claveNombre(catExcel), conClave = claveNombre(conExcel);
+            const delTipo = (config || []).filter(c => c && c.tipo === tipo);
+            const parejas = delTipo.filter(c => claveNombre(c.categoria) === catClave && claveNombre(c.concepto) === conClave);
+            // Se prefiere la configuración del año del movimiento; si no, la más reciente.
+            parejas.sort((a, b) => {
+                const pa = String(a.anio || '2026') === String(anio) ? 0 : 1;
+                const pb = String(b.anio || '2026') === String(anio) ? 0 : 1;
+                return pa - pb || String(b.anio || '2026').localeCompare(String(a.anio || '2026'));
+            });
+            if (parejas.length) {
+                const cfg = parejas[0];
+                return { cfg: cfg, asignado: true, cat: textoLimpio(cfg.categoria), con: textoLimpio(cfg.concepto) };
+            }
+            const mismaCat = delTipo.find(c => claveNombre(c.categoria) === catClave);
+            return {
+                cfg: null, asignado: false,
+                cat: mismaCat ? textoLimpio(mismaCat.categoria) : textoLimpio(catExcel),
+                con: textoLimpio(conExcel),
+                catEncaja: !!mismaCat
+            };
+        }
+        // Marca fijo/extra aprendida: la del movimiento más reciente con el mismo
+        // tipo+categoría+concepto (sin acentos). Si la configuración marca el concepto
+        // como extra, extra. Fijo y extra son excluyentes.
+        function marcaAprendidaImportacion(movs, cfg, tipo, cat, con) {
+            if (cfg && aBooleano(cfg.extra)) return { fijo: false, extra: true, origen: 'configuracion' };
+            const clave = tipo + '|' + claveNombre(cat) + '|' + claveNombre(con);
+            let mejor = null, mejorIdx = -1;
+            (movs || []).forEach((m, idx) => {
+                if (!m || (m.tipo + '|' + claveNombre(m.cat) + '|' + claveNombre(m.con)) !== clave) return;
+                if (!mejor || String(m.fecha) > String(mejor.fecha) || (String(m.fecha) === String(mejor.fecha) && idx > mejorIdx)) { mejor = m; mejorIdx = idx; }
+            });
+            if (!mejor) return { fijo: false, extra: false, origen: null };
+            if (aBooleano(mejor.fijo)) return { fijo: true, extra: false, origen: 'historial' };
+            if (aBooleano(mejor.extra)) return { fijo: false, extra: true, origen: 'historial' };
+            return { fijo: false, extra: false, origen: 'historial' };
+        }
+        // Prepara la importación de un Excel sin tocar los datos: canonicaliza nombres,
+        // omite duplicados, marca fijos/extras y agrupa los no asignados para decidir.
+        function prepararImportacionExcel(rows, datos) {
+            const dbActual = datos || { movs: [], config: [], huchas: [] };
+            const campo = (row, nombres) => {
+                for (const clave of Object.keys(row || {})) {
+                    if (nombres.includes(textoNorm(clave))) return row[clave];
+                }
+                return undefined;
+            };
+            const cabeceras = new Set();
+            (rows || []).forEach(row => Object.keys(row || {}).forEach(k => cabeceras.add(textoNorm(k))));
+            const columnasExplicitas = cabeceras.has('FIJO') || cabeceras.has('EXTRA') || cabeceras.has('CLASE');
+            const clavesExistentes = new Set((dbActual.movs || []).map(claveDuplicado));
+            const idsExistentes = new Set((dbActual.movs || []).map(m => String(m.id)));
+            const idsHuchas = new Set((dbActual.huchas || []).map(h => String(h.id)));
+            const prep = {
+                nuevos: [], grupos: [], duplicados: 0, invalidas: 0, filasInvalidas: [],
+                vinculosHucha: 0, huchasNoEncontradas: 0,
+                fijosAutomaticos: 0, extrasAutomaticos: 0, columnasExplicitas: columnasExplicitas
+            };
+            const gruposPorClave = new Map();
+            (rows || []).forEach((row, idx) => {
+                const filaVacia = !row || Object.values(row).every(v => v === '' || v === null || v === undefined);
+                if (filaVacia) return;
+                const fecha = parseFechaExcel(campo(row, ['FECHA']));
+                const tipoNorm = textoNorm(campo(row, ['TIPO']));
+                const tipo = tipoNorm.startsWith('INGRESO') ? 'Ingreso' : (tipoNorm.startsWith('GASTO') ? 'Gasto' : null);
+                const catExcel = textoLimpio(campo(row, ['CATEGORIA', 'CAT']));
+                const conExcel = textoLimpio(campo(row, ['CONCEPTO', 'CON']));
+                const importe = parseImporteES(campo(row, ['IMPORTE', 'VALOR']));
+                if (!fecha || !tipo || !catExcel || !conExcel || !Number.isFinite(importe)) {
+                    prep.invalidas++;
+                    if (prep.filasInvalidas.length < 5) prep.filasInvalidas.push(idx + 2);
+                    return;
+                }
+                const anio = fecha.slice(0, 4);
+                const encontrada = buscarConfigImportacion(dbActual.config, tipo, catExcel, conExcel, anio);
+                let fijo, extra, automatica = false;
+                if (columnasExplicitas) {
+                    const clase = textoNorm(campo(row, ['CLASE']));
+                    fijo = clase === 'FIJO' || aBooleano(campo(row, ['FIJO']));
+                    extra = clase === 'EXTRA' || aBooleano(campo(row, ['EXTRA']));
+                    if (fijo) extra = false;
+                } else {
+                    const marca = marcaAprendidaImportacion(dbActual.movs, encontrada.cfg, tipo, encontrada.cat, encontrada.con);
+                    fijo = marca.fijo; extra = marca.extra; automatica = fijo || extra;
+                }
+                let huchaId = campo(row, ['HUCHAID']);
+                huchaId = (huchaId === undefined || huchaId === null || huchaId === '') ? null : String(huchaId);
+                let huchaAccion = campo(row, ['HUCHAACCION']);
+                huchaAccion = ['suma', 'resta'].includes(huchaAccion) ? huchaAccion : null;
+                if (huchaId !== null) {
+                    if (idsHuchas.has(huchaId)) prep.vinculosHucha++;
+                    else { huchaId = null; huchaAccion = null; prep.huchasNoEncontradas++; }
+                }
+                const mov = {
+                    id: nuevoId(), fecha: fecha, tipo: tipo, cat: encontrada.cat, con: encontrada.con,
+                    nota: aTexto(campo(row, ['NOTA', 'DETALLE/NOTA', 'DETALLE'])).trim(),
+                    valor: importe,
+                    pago: textoNorm(campo(row, ['PAGO'])) || 'EFECTIVO',
+                    fijo: fijo, extra: extra, huchaId: huchaId, huchaAccion: huchaAccion
+                };
+                const clave = claveDuplicado(mov);
+                if (clavesExistentes.has(clave)) { prep.duplicados++; return; }
+                clavesExistentes.add(clave);
+                const idArchivo = campo(row, ['ID']);
+                if (idArchivo !== undefined && idArchivo !== null && String(idArchivo) !== '' && !idsExistentes.has(String(idArchivo))) {
+                    mov.id = String(idArchivo);
+                }
+                idsExistentes.add(String(mov.id));
+                if (automatica && fijo) prep.fijosAutomaticos++;
+                if (automatica && extra) prep.extrasAutomaticos++;
+                const indice = prep.nuevos.length;
+                prep.nuevos.push(mov);
+                if (!encontrada.asignado) {
+                    const claveGrupo = [tipo, anio, claveNombre(catExcel), claveNombre(conExcel)].join('|');
+                    if (!gruposPorClave.has(claveGrupo)) {
+                        const grupo = {
+                            clave: claveGrupo, tipo: tipo, anio: anio,
+                            catExcel: catExcel, conExcel: conExcel,
+                            cat: encontrada.cat, con: encontrada.con, catEncaja: !!encontrada.catEncaja,
+                            indices: [], cantidad: 0, total: 0
+                        };
+                        gruposPorClave.set(claveGrupo, grupo);
+                        prep.grupos.push(grupo);
+                    }
+                    const grupo = gruposPorClave.get(claveGrupo);
+                    grupo.indices.push(indice); grupo.cantidad++; grupo.total += importe;
+                }
+            });
+            return prep;
+        }
+        // Aplica las decisiones de la vista previa sin tocar los datos actuales:
+        // devuelve los movimientos listos y las entradas de configuración a crear.
+        // decisiones: { claveGrupo: { accion: 'crear'|'asignar'|'talcual', cfgId } }
+        function aplicarDecisionesImportacion(prep, decisiones, datos) {
+            const dbActual = datos || { movs: [], config: [], huchas: [] };
+            const movs = (prep.nuevos || []).map(m => ({ ...m }));
+            const configNuevas = [];
+            const yaCreadas = new Set();
+            (prep.grupos || []).forEach(grupo => {
+                const decision = (decisiones || {})[grupo.clave] || { accion: 'crear' };
+                if (decision.accion === 'asignar') {
+                    const cfg = (dbActual.config || []).find(c => String(c.id) === String(decision.cfgId));
+                    if (cfg) grupo.indices.forEach(i => { movs[i].cat = textoLimpio(cfg.categoria); movs[i].con = textoLimpio(cfg.concepto); });
+                    return;
+                }
+                if (decision.accion === 'talcual') return; // entra tal cual, sin crear en Ajustes
+                // Crear en la app: categoría/concepto como quedan en los movimientos
+                // (grafía de la app en la parte que encajaba, del Excel en la nueva).
+                const claveCfg = [grupo.tipo, grupo.anio, claveNombre(grupo.cat), claveNombre(grupo.con)].join('|');
+                const existe = (dbActual.config || []).some(c => c.tipo === grupo.tipo && String(c.anio || '2026') === grupo.anio
+                    && claveNombre(c.categoria) === claveNombre(grupo.cat) && claveNombre(c.concepto) === claveNombre(grupo.con));
+                if (existe || yaCreadas.has(claveCfg)) return;
+                yaCreadas.add(claveCfg);
+                configNuevas.push({
+                    id: nuevoId(), tipo: grupo.tipo, categoria: grupo.cat, concepto: grupo.con,
+                    importe: 0, extra: grupo.indices.some(i => movs[i].extra), anio: grupo.anio
+                });
+            });
+            return { movs: movs, configNuevas: configNuevas };
+        }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
         const BACKUP_AUTO_KEY = 'FINANZAS_BACKUP_AUTO_V1';
@@ -897,6 +1079,86 @@
     XLSX.writeFile(wb, nombreArchivo);
 }
 
+let importacionPendiente = null;
+function opcionesAsignacionImportacion(tipo, anio) {
+    const vistas = new Set(); const opciones = [];
+    (db.config || []).filter(c => c.tipo === tipo)
+        .sort((a, b) => (String(b.anio || '2026') === String(anio)) - (String(a.anio || '2026') === String(anio))
+            || textoLimpio(a.categoria).localeCompare(textoLimpio(b.categoria))
+            || textoLimpio(a.concepto).localeCompare(textoLimpio(b.concepto)))
+        .forEach(c => {
+            const clave = claveNombre(c.categoria) + '|' + claveNombre(c.concepto);
+            if (vistas.has(clave)) return;
+            vistas.add(clave); opciones.push(c);
+        });
+    return opciones;
+}
+function actualizarDecisionImportacion(i) {
+    const elegida = document.querySelector('input[name="imp-grupo-' + i + '"]:checked');
+    const sel = document.getElementById('imp-asignar-' + i);
+    if (sel) sel.disabled = !elegida || elegida.value !== 'asignar';
+}
+function mostrarVistaPreviaImportacion(prep) {
+    importacionPendiente = prep;
+    const fechas = prep.nuevos.map(m => m.fecha).sort();
+    const lineas = ['Se importarán <b>' + prep.nuevos.length + ' movimiento(s)</b>, del ' + fechaLegible(fechas[0]) + ' al ' + fechaLegible(fechas[fechas.length - 1]) + '.'];
+    if (prep.duplicados > 0) lineas.push('Se omitirán ' + prep.duplicados + ' duplicado(s) que ya tienes (misma fecha, tipo, categoría, concepto e importe).');
+    if (prep.invalidas > 0) lineas.push('Se omitirán ' + prep.invalidas + ' fila(s) no válida(s)' + (prep.filasInvalidas.length ? ' (filas ' + prep.filasInvalidas.join(', ') + (prep.invalidas > prep.filasInvalidas.length ? '…' : '') + ' del Excel)' : '') + '.');
+    if (prep.fijosAutomaticos > 0 || prep.extrasAutomaticos > 0) {
+        const partes = [];
+        if (prep.fijosAutomaticos > 0) partes.push(prep.fijosAutomaticos + ' como fijo(s)');
+        if (prep.extrasAutomaticos > 0) partes.push(prep.extrasAutomaticos + ' como extra(s)');
+        lineas.push('Se marcarán solos, como en tus meses anteriores: ' + partes.join(' y ') + '.');
+    }
+    if (prep.vinculosHucha > 0) lineas.push('Se conservarán ' + prep.vinculosHucha + ' vínculo(s) a huchas.');
+    if (prep.huchasNoEncontradas > 0) lineas.push(prep.huchasNoEncontradas + ' movimiento(s) apuntaban a una hucha que no existe aquí y entrarán sin vincular.');
+    if (prep.grupos.length > 0) lineas.push('<b>' + prep.grupos.length + ' categoría(s)/concepto(s) no están en la app.</b> Decide qué hacer con cada uno:');
+    document.getElementById('importacion-resumen').innerHTML = lineas.map(l => '<p>' + l + '</p>').join('');
+    document.getElementById('importacion-grupos').innerHTML = prep.grupos.map((grupo, i) => {
+        const opciones = opcionesAsignacionImportacion(grupo.tipo, grupo.anio);
+        const opcionesHtml = opciones.map(c => '<option value="' + escapeHtml(String(c.id)) + '">' + escapeHtml(textoLimpio(c.categoria)) + ' / ' + escapeHtml(textoLimpio(c.concepto)) + '</option>').join('');
+        const radio = (valor, etiqueta, marcada) => '<label class="flex items-center gap-2 text-[12px] font-bold text-slate-700 py-1"><input type="radio" name="imp-grupo-' + i + '" value="' + valor + '"' + (marcada ? ' checked' : '') + ' onchange="actualizarDecisionImportacion(' + i + ')"> ' + etiqueta + '</label>';
+        return '<div class="bg-slate-50 border border-slate-200 rounded-xl p-3">'
+            + '<p class="text-[12px] font-black text-slate-800">' + escapeHtml(grupo.tipo) + ': ' + escapeHtml(grupo.catExcel) + ' / ' + escapeHtml(grupo.conExcel) + ' <span class="font-bold text-slate-500 dark:text-slate-400">(' + grupo.cantidad + ' movimiento(s), ' + grupo.total.toFixed(2).replace('.', ',') + ' €)</span></p>'
+            + (grupo.catEncaja ? '<p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">La categoría sí está en la app como ' + escapeHtml(grupo.cat) + '; el concepto es nuevo.</p>' : '')
+            + radio('crear', 'Crear en la app tal como viene (presupuesto 0)', true)
+            + radio('asignar', 'Asignar a una que ya existe:', false)
+            + '<select id="imp-asignar-' + i + '" disabled class="w-full text-[12px] font-bold uppercase bg-white ml-6" style="width: calc(100% - 1.5rem);">' + opcionesHtml + '</select>'
+            + radio('talcual', 'Importar tal cual sin crearla (no saldrá en Control)', false)
+            + '</div>';
+    }).join('');
+    document.getElementById('modal-importacion').classList.remove('hidden');
+}
+function cancelarImportacionExcel() {
+    importacionPendiente = null;
+    document.getElementById('modal-importacion').classList.add('hidden');
+    notificar('Importación cancelada. No se ha importado ni creado nada.', null, 4000);
+}
+function confirmarImportacionExcel() {
+    const prep = importacionPendiente;
+    if (!prep) return;
+    const decisiones = {};
+    prep.grupos.forEach((grupo, i) => {
+        const elegida = document.querySelector('input[name="imp-grupo-' + i + '"]:checked');
+        const sel = document.getElementById('imp-asignar-' + i);
+        decisiones[grupo.clave] = { accion: elegida ? elegida.value : 'crear', cfgId: sel ? sel.value : null };
+    });
+    const resultado = aplicarDecisionesImportacion(prep, decisiones, db);
+    document.getElementById('modal-importacion').classList.add('hidden');
+    importacionPendiente = null;
+    if (!guardarCopiaAutomatica('antes de importar un Excel')) return;
+    const totalMovsAntes = db.movs.length, totalConfigAntes = db.config.length;
+    db.config.push(...resultado.configNuevas);
+    db.movs.push(...resultado.movs);
+    if (save()) {
+        actualizarSelectsMuro();
+        if (typeof renderControl === 'function') renderControl();
+        notificar('Importados ' + resultado.movs.length + ' movimientos' + (resultado.configNuevas.length ? ' y creadas ' + resultado.configNuevas.length + ' categoría(s)/concepto(s) en Ajustes' : ''), null, 5000);
+    } else {
+        db.movs.length = totalMovsAntes; db.config.length = totalConfigAntes;
+        actualizarUI(); renderHuchas(); renderPresupuestos();
+    }
+}
 function importarDatosExcel(e) {
     const file = e.target.files[0];
     e.target.value = '';
@@ -909,83 +1171,11 @@ function importarDatosExcel(e) {
             const workbook = XLSX.read(data, { type: 'array' });
             const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
             const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
-
-            const limpiarTexto = (texto) => textoNorm(texto);
-            // Cabeceras sin acentos ni mayúsculas: FECHA, CATEGORÍA, cat, valor... valen igual.
-            const campo = (row, nombres) => {
-                for (const clave of Object.keys(row)) {
-                    if (nombres.includes(textoNorm(clave))) return row[clave];
-                }
-                return undefined;
-            };
-
-            const clavesExistentes = new Set(db.movs.map(claveDuplicado));
-            const idsExistentes = new Set(db.movs.map(m => String(m.id)));
-            const idsHuchas = new Set(db.huchas.map(h => String(h.id)));
-            const nuevos = [];
-            let duplicados = 0, invalidas = 0, vinculosHucha = 0, huchasNoEncontradas = 0;
-            const filasInvalidas = [];
-
-            rows.forEach((row, idx) => {
-                const filaVacia = Object.values(row).every(v => v === '' || v === null || v === undefined);
-                if (filaVacia) return;
-                const fecha = parseFechaExcel(campo(row, ['FECHA']));
-                const tipoNorm = textoNorm(campo(row, ['TIPO']));
-                const tipo = tipoNorm.startsWith('INGRESO') ? 'Ingreso' : (tipoNorm.startsWith('GASTO') ? 'Gasto' : null);
-                const cat = limpiarTexto(campo(row, ['CATEGORIA', 'CAT']));
-                const con = limpiarTexto(campo(row, ['CONCEPTO', 'CON']));
-                const importe = parseImporteES(campo(row, ['IMPORTE', 'VALOR']));
-                if (!fecha || !tipo || !cat || !con || !Number.isFinite(importe)) {
-                    invalidas++;
-                    if (filasInvalidas.length < 5) filasInvalidas.push(idx + 2);
-                    return;
-                }
-                const clase = textoNorm(campo(row, ['CLASE']));
-                let fijo = clase === 'FIJO' || aBooleano(campo(row, ['FIJO']));
-                let extra = clase === 'EXTRA' || aBooleano(campo(row, ['EXTRA']));
-                if (fijo) extra = false;
-                let huchaId = campo(row, ['HUCHAID']);
-                huchaId = (huchaId === undefined || huchaId === null || huchaId === '') ? null : String(huchaId);
-                let huchaAccion = campo(row, ['HUCHAACCION']);
-                huchaAccion = ['suma', 'resta'].includes(huchaAccion) ? huchaAccion : null;
-                if (huchaId !== null) {
-                    if (idsHuchas.has(huchaId)) vinculosHucha++;
-                    else { huchaId = null; huchaAccion = null; huchasNoEncontradas++; }
-                }
-                const mov = {
-                    id: nuevoId(), fecha: fecha, tipo: tipo, cat: cat, con: con,
-                    nota: aTexto(campo(row, ['NOTA', 'DETALLE/NOTA', 'DETALLE'])).trim(),
-                    valor: importe,
-                    pago: textoNorm(campo(row, ['PAGO'])) || 'EFECTIVO',
-                    fijo: fijo, extra: extra, huchaId: huchaId, huchaAccion: huchaAccion
-                };
-                const clave = claveDuplicado(mov);
-                if (clavesExistentes.has(clave)) { duplicados++; return; }
-                clavesExistentes.add(clave);
-                const idArchivo = campo(row, ['ID']);
-                if (idArchivo !== undefined && idArchivo !== null && String(idArchivo) !== '' && !idsExistentes.has(String(idArchivo))) {
-                    mov.id = String(idArchivo);
-                }
-                idsExistentes.add(String(mov.id));
-                nuevos.push(mov);
-            });
-
-            if (nuevos.length === 0) {
-                return alert('No se ha importado nada.\n\nFilas leídas: ' + rows.length + '\nDuplicados omitidos (ya los tenías): ' + duplicados + '\nFilas no válidas: ' + invalidas + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ' del Excel)' : '') + '\n\nRevisa que las columnas se llamen FECHA, TIPO, CATEGORIA, CONCEPTO e IMPORTE.');
+            const prep = prepararImportacionExcel(rows, db);
+            if (prep.nuevos.length === 0) {
+                return alert('No se ha importado nada.\n\nFilas leídas: ' + rows.length + '\nDuplicados omitidos (ya los tenías): ' + prep.duplicados + '\nFilas no válidas: ' + prep.invalidas + (prep.filasInvalidas.length ? ' (filas ' + prep.filasInvalidas.join(', ') + (prep.invalidas > prep.filasInvalidas.length ? '…' : '') + ' del Excel)' : '') + '\n\nRevisa que las columnas se llamen FECHA, TIPO, CATEGORIA, CONCEPTO e IMPORTE.');
             }
-            const fechas = nuevos.map(m => m.fecha).sort();
-            let mensaje = '¿Importar ' + nuevos.length + ' movimiento(s) del Excel?\n\nDel ' + fechaLegible(fechas[0]) + ' al ' + fechaLegible(fechas[fechas.length - 1]) + '.';
-            if (duplicados > 0) mensaje += '\nSe omitirán ' + duplicados + ' duplicado(s) que ya tienes (misma fecha, tipo, categoría, concepto e importe).';
-            if (invalidas > 0) mensaje += '\nSe omitirán ' + invalidas + ' fila(s) no válida(s)' + (filasInvalidas.length ? ' (filas ' + filasInvalidas.join(', ') + (invalidas > filasInvalidas.length ? '…' : '') + ')' : '') + '.';
-            if (vinculosHucha > 0) mensaje += '\nSe conservarán ' + vinculosHucha + ' vínculo(s) a huchas.';
-            if (huchasNoEncontradas > 0) mensaje += '\n' + huchasNoEncontradas + ' movimiento(s) apuntaban a una hucha que no existe aquí y entrarán sin vincular.';
-            mensaje += '\n\nAntes se guardará una copia automática de tus datos actuales.';
-            if (!confirm(mensaje)) return;
-            if (!guardarCopiaAutomatica('antes de importar un Excel')) return;
-            const totalAntes = db.movs.length;
-            db.movs.push(...nuevos);
-            if (save()) notificar('Importados ' + nuevos.length + ' movimientos');
-            else { db.movs.length = totalAntes; actualizarUI(); }
+            mostrarVistaPreviaImportacion(prep);
         } catch (error) {
             console.error(error);
             alert('No se ha podido leer ese Excel y no se ha importado nada. Comprueba que es un archivo .xlsx válido.');
@@ -1009,12 +1199,12 @@ function importarDatosExcel(e) {
         }
         function formatoImporteES(valor) { const n = Number(valor); return Number.isFinite(n) ? n.toFixed(2).replace('.', ',') : ''; }
         function checkLogic(changed) { const f = document.getElementById('in-fijo'); const e = document.getElementById('in-extra'); if(changed === 'fijo' && f.checked) e.checked = false; if(changed === 'extra' && e.checked) f.checked = false; document.getElementById('label-variable').className = (!f.checked && !e.checked) ? "mt-1 text-center" : "mt-1 text-center hidden"; }
-        function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; }
+        function actualizarSelectsMuro() { const catsVistas = new Set(); const cats = db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria).filter(cat => { const clave = claveNombre(cat); if (catsVistas.has(clave)) return false; catsVistas.add(clave); return true; }).sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; }
         function cargarConceptosMuro() {
             const cat = document.getElementById('in-cat').value;
             const anioVista = typeof getAnioActivoCfg === 'function' ? getAnioActivoCfg() : '2026';
-            let filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat && (c.anio || '2026') === anioVista);
-            if (filtrados.length === 0) filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && c.categoria === cat);
+            let filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && claveNombre(c.categoria) === claveNombre(cat) && (c.anio || '2026') === anioVista);
+            if (filtrados.length === 0) filtrados = db.config.filter(c => c.tipo.includes(tipoMuro) && claveNombre(c.categoria) === claveNombre(cat));
             const consUnicos = [...new Set(filtrados.map(c => c.concepto))].sort((a, b) => a.localeCompare(b));
             document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>` + consUnicos.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
         }
@@ -1097,7 +1287,7 @@ function importarDatosExcel(e) {
             const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo);
             if (!prevs.length) return notificar(`En ${nombreMes(mesPasado)} no hay movimientos fijos para copiar.`, null, 4000);
             const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo);
-            const clones = prevs.filter(m => !actuals.some(a => a.cat === m.cat && a.con === m.con && Math.abs(a.valor - m.valor) < 0.1))
+            const clones = prevs.filter(m => !actuals.some(a => claveNombre(a.cat) === claveNombre(m.cat) && claveNombre(a.con) === claveNombre(m.con) && Math.abs(a.valor - m.valor) < 0.1))
                 .map(m => ({ ...m, id: nuevoId(), fecha: mesSeleccionado + "-01", nota: "" }));
             if (!clones.length) return notificar(`Los fijos de ${nombreMes(mesPasado)} ya están copiados en este mes.`, null, 4000);
             if (!guardarCopiaAutomatica('antes de copiar los fijos del mes pasado')) return;
@@ -1344,7 +1534,7 @@ function importarDatosExcel(e) {
             container.classList.remove('hidden'); let html = '';
             const allFijos = [...new Map(prevFijos.map(item => [item.con, item])).values()];
             allFijos.forEach(pf => {
-                const paid = currentMovs.find(cf => cf.cat === pf.cat && cf.con === pf.con && cf.tipo === 'Gasto');
+                const paid = currentMovs.find(cf => claveNombre(cf.cat) === claveNombre(pf.cat) && claveNombre(cf.con) === claveNombre(pf.con) && cf.tipo === 'Gasto');
                 if(paid) { html += `<div class="shrink-0 bg-emerald-50 border border-emerald-100 p-2 rounded-xl text-center w-24 opacity-60"><i class="fas fa-check-circle text-emerald-500 mb-1"></i><p class="text-[11px] font-black text-emerald-700 uppercase truncate" title="${escapeHtml(pf.con)}">${escapeHtml(pf.con)}</p></div>`; } 
                 else { html += `<div class="shrink-0 bg-white border border-rose-200 p-2 rounded-xl text-center w-24 shadow-sm relative"><div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-rose-500 rounded-full animate-pulse"></div><i class="fas fa-clock text-rose-400 mb-1"></i><p class="text-[11px] font-black text-slate-600 uppercase truncate" title="${escapeHtml(pf.con)}">${escapeHtml(pf.con)}</p><p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${pf.valor.toFixed(0)}€</p></div>`; }
             }); list.innerHTML = html;
@@ -1622,7 +1812,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const grupos = {};
             configsAnio.forEach(c => {
                 const catNombre = c.categoria.trim().toUpperCase();
-                const key = c.tipo + '_' + catNombre; 
+                const key = c.tipo + '_' + claveNombre(c.categoria); 
                 if(!grupos[key]) { grupos[key] = { tipo: c.tipo, nombre: catNombre, items: [] }; }
                 grupos[key].items.push(c);
             });
@@ -1690,7 +1880,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     if(m.tipo !== 'Gasto') return false;
                     if(m.huchaId && m.huchaAccion !== 'resta') return false; 
                     return true;
-                }).forEach(m => { catSums[m.cat] = (catSums[m.cat]||0)+m.valor; });
+                }).forEach(m => { const claveCat = Object.keys(catSums).find(k => claveNombre(k) === claveNombre(m.cat)) || m.cat; catSums[claveCat] = (catSums[claveCat]||0)+m.valor; });
                 
                 const sortedCats = Object.keys(catSums).sort((a,b) => catSums[b] - catSums[a]).slice(0, 5);
                 const top5Values = sortedCats.map(c => catSums[c]);
@@ -1934,23 +2124,21 @@ const ctxEverest = document.getElementById('chartEverest');
                     conceptosConfig.forEach(cfg => {
                         const cat = cfg.categoria.trim().toUpperCase();
                         const con = (cfg.concepto || 'GENERAL').trim().toUpperCase();
+                        const catClave = claveNombre(cfg.categoria);
+                        const conClave = claveNombre(cfg.concepto || 'GENERAL');
                         if(!grupos[cat]) grupos[cat] = { obj: 0, real: 0, prev: 0, conceptos: [] };
 
                         const objAnualGuardado = parseFloat(cfg.importe) || parseFloat(cfg.presupuesto) || parseFloat(cfg.valor) || 0;
                         const objPeriodo = esVistaAnual ? objAnualGuardado : (objAnualGuardado / 12);
 
                         const realPeriodo = (db.movs || []).filter(m => {
-                            const mCat = (m.cat || '').trim().toUpperCase();
-                            const mCon = (m.con || 'GENERAL').trim().toUpperCase();
                             const matchFecha = esVistaAnual ? m.fecha.startsWith(anioActual) : m.fecha.startsWith(periodoGlobal);
-                            return m.tipo === tipoConfig && matchFecha && mCat === cat && mCon === con;
+                            return m.tipo === tipoConfig && matchFecha && claveNombre(m.cat) === catClave && claveNombre(m.con || 'GENERAL') === conClave;
                         }).reduce((sum, m) => sum + parseFloat(m.valor || 0), 0);
 
                         const prevPeriodo = (db.movs || []).filter(m => {
-                            const mCat = (m.cat || '').trim().toUpperCase();
-                            const mCon = (m.con || 'GENERAL').trim().toUpperCase();
                             const matchFecha = esVistaAnual ? m.fecha.startsWith(anioAnterior) : m.fecha.startsWith(periodoAnterior);
-                            return m.tipo === tipoConfig && matchFecha && mCat === cat && mCon === con;
+                            return m.tipo === tipoConfig && matchFecha && claveNombre(m.cat) === catClave && claveNombre(m.con || 'GENERAL') === conClave;
                         }).reduce((sum, m) => sum + parseFloat(m.valor || 0), 0);
 
                         grupos[cat].obj += objPeriodo;
@@ -2090,17 +2278,17 @@ const ctxEverest = document.getElementById('chartEverest');
                     conceptosConfig.forEach(cfg => {
                         const cat = cfg.categoria.trim().toUpperCase();
                         const con = (cfg.concepto || 'GENERAL').trim().toUpperCase();
+                        const catClave = claveNombre(cfg.categoria);
+                        const conClave = claveNombre(cfg.concepto || 'GENERAL');
                         if (!grupos[cat]) grupos[cat] = { obj: 0, real: 0, conceptos: [] };
 
                         const objAnualGuardado = parseFloat(cfg.importe) || parseFloat(cfg.presupuesto) || parseFloat(cfg.valor) || 0;
                         const objPeriodo = esVistaAnual ? objAnualGuardado : (objAnualGuardado / 12);
 
                         const realPeriodo = (db.movs || []).filter(m => {
-                            const mCat = (m.cat || '').trim().toUpperCase();
-                            const mCon = (m.con || 'GENERAL').trim().toUpperCase();
                             const mTipoOk = m.tipo === tipoConfig;
                             const matchFecha = esVistaAnual ? (m.fecha && m.fecha.startsWith(anioActual)) : (m.fecha && m.fecha.startsWith(periodoGlobal));
-                            return mTipoOk && matchFecha && mCat === cat && mCon === con;
+                            return mTipoOk && matchFecha && claveNombre(m.cat) === catClave && claveNombre(m.con || 'GENERAL') === conClave;
                         }).reduce((sum, m) => sum + parseFloat(m.valor || 0), 0);
 
                         grupos[cat].obj += objPeriodo;
