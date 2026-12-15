@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.34</title>
+    <title>FINANZAS V21.35</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -62,7 +62,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.34</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.35</h1>
                 <p id="mes-header" class="text-[12px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -952,7 +952,7 @@ function importarDatosExcel(e) {
             document.getElementById('in-extra').checked = !!ultimo.extra;
             checkLogic('init');
             document.getElementById('card-form').scrollIntoView({ behavior: 'smooth' });
-            document.getElementById('in-valor').focus();
+            const campoValor = document.getElementById('in-valor'); campoValor.focus(); campoValor.select();
             notificar('Último movimiento cargado. Revisa los datos y pulsa Guardar.', null, 4000);
         }
         function editarMov(id) {
