@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.33</title>
+    <title>FINANZAS V21.34</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -62,7 +62,7 @@
         <div class="flex items-center gap-3">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.33</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.34</h1>
                 <p id="mes-header" class="text-[12px] text-slate-400 font-bold uppercase tracking-widest"></p>
             </div>
         </div>
@@ -145,43 +145,61 @@
 
         <div class="card border-l-4 border-blue-500 shadow-lg" id="card-form">
             <div class="flex gap-2 mb-3">
-                <button onclick="setTipoMuro('Ingreso')" id="t-Ingreso" class="btn-tipo active">Ingreso</button>
-                <button onclick="setTipoMuro('Gasto')" id="t-Gasto" class="btn-tipo">Gasto</button>
+                <button type="button" onclick="elegirTipoMuro('Ingreso')" id="t-Ingreso" class="btn-tipo active">Ingreso</button>
+                <button type="button" onclick="elegirTipoMuro('Gasto')" id="t-Gasto" class="btn-tipo">Gasto</button>
             </div>
             <div class="flex gap-2 mb-3">
-                <div style="width: 45%;"><input type="date" id="in-fecha" class="text-xs font-bold text-slate-600"></div>
-                <div style="width: 55%; position: relative;">
-                    <input type="number" step="0.01" id="in-valor" placeholder="0.00 €" class="font-black text-blue-600 text-lg text-right pr-12">
-                    <button onclick="abrirCalculadora()" class="absolute right-1 top-1 w-10 h-9 flex items-center justify-center bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors shadow-sm border border-blue-100">
-                        <i class="fas fa-calculator"></i>
-                    </button>
+                <div style="width: 45%;">
+                    <label for="in-fecha" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Fecha</label>
+                    <input type="date" id="in-fecha" class="text-xs font-bold text-slate-600">
+                </div>
+                <div style="width: 55%;">
+                    <label for="in-valor" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Importe</label>
+                    <div style="position: relative;">
+                        <input type="text" inputmode="decimal" autocomplete="off" id="in-valor" placeholder="0,00 €" class="font-black text-blue-600 text-lg text-right pr-12">
+                        <button type="button" onclick="abrirCalculadora()" aria-label="Abrir calculadora" class="absolute right-1 top-1 w-10 h-9 flex items-center justify-center bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors shadow-sm border border-blue-100">
+                            <i class="fas fa-calculator"></i>
+                        </button>
+                    </div>
                 </div>
             </div>
             <div class="space-y-3">
                 <div class="grid grid-cols-2 gap-2">
-                    <select id="in-cat" onchange="cargarConceptosMuro()" class="font-bold uppercase text-[12px] bg-slate-50"></select>
-                    <select id="in-con" class="font-bold uppercase text-[12px] bg-slate-50"></select>
+                    <div>
+                        <label for="in-cat" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Categoría</label>
+                        <select id="in-cat" onchange="cargarConceptosMuro()" class="font-bold uppercase text-[12px] bg-slate-50"></select>
+                    </div>
+                    <div>
+                        <label for="in-con" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Concepto</label>
+                        <select id="in-con" class="font-bold uppercase text-[12px] bg-slate-50"></select>
+                    </div>
                 </div>
-                <input type="text" id="in-nota" placeholder="Detalle / Nota (Opcional)" class="font-bold text-[11px] text-slate-600 bg-slate-50">
-                <select id="in-pago" class="font-bold uppercase text-[12px] bg-slate-50">
+                <div>
+                    <label for="in-nota" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Nota (opcional)</label>
+                    <input type="text" id="in-nota" placeholder="Detalle / Nota (Opcional)" class="font-bold text-[11px] text-slate-600 bg-slate-50">
+                </div>
+                <div>
+                    <label for="in-pago" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Pago</label>
+                    <select id="in-pago" class="font-bold uppercase text-[12px] bg-slate-50">
                     <option value="EFECTIVO">Efectivo</option>
                     <option value="BANCO">Banco</option>
                     <option value="CRÉDITO">Crédito</option>
                     <option value="TRANSFERENCIA">Transferencia</option>
                     <option value="BIZUM">Bizum</option>
-                </select>
+                    </select>
+                </div>
                 
                 <div class="bg-slate-50 p-2 rounded-lg border border-slate-100">
                     <p class="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-2 text-center">TIPO DE MOVIMIENTO</p>
                     <div class="flex gap-2">
-                        <label class="flex-1 flex flex-col items-center justify-center gap-1 p-1 rounded cursor-pointer hover:bg-indigo-50 transition-colors">
+                        <label for="in-fijo" class="flex-1 flex flex-col items-center justify-center gap-1 p-1 rounded cursor-pointer hover:bg-indigo-50 transition-colors">
                             <input type="checkbox" id="in-fijo" class="w-4 h-4 accent-indigo-600" onchange="checkLogic('fijo')">
                             <span class="text-[11px] font-black uppercase text-indigo-700">Fijo</span>
                         </label>
                         <div class="flex items-center justify-center">
                             <span class="text-[11px] text-slate-500 dark:text-slate-400 font-black">O</span>
                         </div>
-                        <label class="flex-1 flex flex-col items-center justify-center gap-1 p-1 rounded cursor-pointer hover:bg-orange-50 transition-colors">
+                        <label for="in-extra" class="flex-1 flex flex-col items-center justify-center gap-1 p-1 rounded cursor-pointer hover:bg-orange-50 transition-colors">
                             <input type="checkbox" id="in-extra" class="w-4 h-4 accent-orange-500" onchange="checkLogic('extra')">
                             <span class="text-[11px] font-black uppercase text-orange-700">Extra</span>
                         </label>
@@ -191,8 +209,9 @@
                     </div>
                 </div>
             </div>
-            <button onclick="guardarRegistro()" id="btn-guardar" class="w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg active:scale-95 transition-all">Guardar Movimiento</button>
-            <button onclick="cancelarEdicion()" id="btn-cancelar" class="hidden w-full bg-slate-200 text-slate-500 py-3 rounded-xl font-black text-xs uppercase mt-2">Cancelar Edición</button>
+            <button type="button" onclick="repetirUltimo()" id="btn-repetir" class="w-full bg-blue-50 text-blue-700 border border-blue-200 py-2.5 rounded-xl font-black text-xs uppercase mt-4 active:scale-95 transition-all"><i class="fas fa-rotate-right mr-2"></i>Repetir último</button>
+            <button type="button" onclick="guardarRegistro()" id="btn-guardar" class="w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-2 shadow-lg active:scale-95 transition-all">Guardar Movimiento</button>
+            <button type="button" onclick="cancelarEdicion()" id="btn-cancelar" class="hidden w-full bg-slate-200 text-slate-500 py-3 rounded-xl font-black text-xs uppercase mt-2">Cancelar Edición</button>
         </div>
 
        <div class="mb-3">
@@ -598,6 +617,18 @@
                 patrimonio: ingresos - consumo + inversion
             };
         }
+        // Validación del formulario de movimiento: qué falta, en lenguaje sencillo.
+        function validarMovimiento(d) {
+            const datos = d || {};
+            if (!datos.fecha) return { ok: false, campo: 'in-fecha', mensaje: 'Falta la fecha. Elige el día del movimiento.' };
+            if (!esFechaISOValida(datos.fecha)) return { ok: false, campo: 'in-fecha', mensaje: 'Esa fecha no es válida. Revisa el día, el mes y el año.' };
+            const valor = parseImporteES(datos.valor);
+            if (!Number.isFinite(valor)) return { ok: false, campo: 'in-valor', mensaje: 'Falta el importe o no se entiende. Escríbelo por ejemplo 12,50.' };
+            if (valor <= 0) return { ok: false, campo: 'in-valor', mensaje: 'El importe tiene que ser mayor que cero.' };
+            if (!String(datos.cat || '').trim()) return { ok: false, campo: 'in-cat', mensaje: 'Falta la categoría. Elige una de la lista.' };
+            if (!String(datos.con || '').trim()) return { ok: false, campo: 'in-con', mensaje: 'Falta el concepto. Elige uno de la lista.' };
+            return { ok: true, valor: Math.round(valor * 100) / 100 };
+        }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
         const BACKUP_AUTO_KEY = 'FINANZAS_BACKUP_AUTO_V1';
@@ -626,7 +657,7 @@
 
         let toastTimer = null;
         let accionDeshacer = null;
-        function notificar(msg, deshacer) {
+        function notificar(msg, deshacer, duracion) {
             const t = document.getElementById('toast-container');
             document.getElementById('toast-text').innerText = msg;
             const btn = document.getElementById('toast-undo');
@@ -634,7 +665,7 @@
             if (btn) { btn.classList.toggle('hidden', !accionDeshacer); btn.style.display = accionDeshacer ? '' : 'none'; }
             t.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => { t.classList.remove('show'); accionDeshacer = null; if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; } }, accionDeshacer ? 7000 : 2500);
+            toastTimer = setTimeout(() => { t.classList.remove('show'); accionDeshacer = null; if (btn) { btn.classList.add('hidden'); btn.style.display = 'none'; } }, accionDeshacer ? 7000 : (duracion || 2500));
         }
         function ejecutarDeshacer() {
             const accion = accionDeshacer;
@@ -705,11 +736,11 @@
         let movsFiltradosParaBulk = [];
 
         let calcExpr = "";
-        function abrirCalculadora() { let valActual = document.getElementById('in-valor').value; calcExpr = valActual !== "" ? valActual.toString() : "0"; document.getElementById('calc-historial').innerText = ""; actualizarPantallaCalc(); document.getElementById('modal-calc').classList.remove('hidden'); }
+        function abrirCalculadora() { const valActual = parseImporteES(document.getElementById('in-valor').value); calcExpr = Number.isFinite(valActual) ? String(valActual) : "0"; document.getElementById('calc-historial').innerText = ""; actualizarPantallaCalc(); document.getElementById('modal-calc').classList.remove('hidden'); }
         function cerrarCalculadora() { document.getElementById('modal-calc').classList.add('hidden'); }
         function calcBtn(val) { if(calcExpr === "0" && val !== "." && val !== "+" && val !== "-" && val !== "*" && val !== "/") { calcExpr = ""; } if (val === 'C') { calcExpr = "0"; document.getElementById('calc-historial').innerText = ""; } else if (val === '=') { try { document.getElementById('calc-historial').innerText = calcExpr + " ="; calcExpr = eval(calcExpr).toString(); } catch(e) { calcExpr = "Error"; } } else { if(calcExpr === "Error") calcExpr = ""; calcExpr += val; } actualizarPantallaCalc(); }
         function actualizarPantallaCalc() { document.getElementById('calc-pantalla').innerText = calcExpr; }
-        function confirmarCalculadora() { if (calcExpr !== "Error" && calcExpr !== "") { try { let finalVal = eval(calcExpr); document.getElementById('in-valor').value = parseFloat(finalVal).toFixed(2); } catch(e) {} } cerrarCalculadora(); }
+        function confirmarCalculadora() { if (calcExpr !== "Error" && calcExpr !== "") { try { let finalVal = eval(calcExpr); document.getElementById('in-valor').value = parseFloat(finalVal).toFixed(2).replace('.', ','); } catch(e) {} } cerrarCalculadora(); }
 
         
         function descargarBackupJSON() { const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db)); const node = document.createElement('a'); node.setAttribute("href", dataStr); node.setAttribute("download", "Backup_Finanzas_" + new Date().toISOString().slice(0,10) + ".json"); document.body.appendChild(node); node.click(); node.remove(); notificar("Backup Descargado"); }
@@ -862,9 +893,22 @@ function importarDatosExcel(e) {
     reader.onerror = function() { alert('No se ha podido leer el archivo y no se ha importado nada.'); };
     reader.readAsArrayBuffer(file);
 }
+        const CLAVE_ULTIMO_TIPO = 'FINANZAS_ULTIMO_TIPO';
+        function guardarUltimoTipo(t) { try { localStorage.setItem(CLAVE_ULTIMO_TIPO, t); } catch (e) { /* sin almacenamiento: vale para esta sesión */ } }
+        function leerUltimoTipo() { try { const t = localStorage.getItem(CLAVE_ULTIMO_TIPO); return (t === 'Gasto' || t === 'Ingreso') ? t : 'Ingreso'; } catch (e) { return 'Ingreso'; } }
         function setTipoMuro(t) { tipoMuro = t; document.querySelectorAll('.btn-tipo').forEach(b => b.classList.remove('active')); document.getElementById('t-'+t).classList.add('active'); actualizarSelectsMuro(); }
+        // Solo se recuerda el tipo cuando Fernando toca Ingreso/Gasto fuera de una edición
+        // o cuando guarda un movimiento nuevo. Editar o repetir no cambia su tipo habitual.
+        function elegirTipoMuro(t) { setTipoMuro(t); if (!idEditandoMov) guardarUltimoTipo(t); }
+        function fechaHoyISO() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function asegurarOpcion(select, valor) {
+            if (valor === null || valor === undefined || valor === '') return;
+            const v = String(valor);
+            if (![...select.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v; select.appendChild(o); }
+        }
+        function formatoImporteES(valor) { const n = Number(valor); return Number.isFinite(n) ? n.toFixed(2).replace('.', ',') : ''; }
         function checkLogic(changed) { const f = document.getElementById('in-fijo'); const e = document.getElementById('in-extra'); if(changed === 'fijo' && f.checked) e.checked = false; if(changed === 'extra' && e.checked) f.checked = false; document.getElementById('label-variable').className = (!f.checked && !e.checked) ? "mt-1 text-center" : "mt-1 text-center hidden"; }
-        function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; if(!idEditandoMov) document.getElementById('in-valor').value = ""; }
+        function actualizarSelectsMuro() { const cats = [...new Set(db.config.filter(c => c.tipo.includes(tipoMuro)).map(c => c.categoria))].sort(); document.getElementById('in-cat').innerHTML = `<option value="">CATEGORÍA...</option>` + cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join(''); document.getElementById('in-con').innerHTML = `<option value="">CONCEPTO...</option>`; }
         function cargarConceptosMuro() {
             const cat = document.getElementById('in-cat').value;
             const anioVista = typeof getAnioActivoCfg === 'function' ? getAnioActivoCfg() : '2026';
@@ -875,15 +919,73 @@ function importarDatosExcel(e) {
         }
 
         function guardarRegistro() {
-            const val = parseFloat(document.getElementById('in-valor').value); const con = document.getElementById('in-con').value;
-            if(isNaN(val) || !con) return notificar("Faltan datos");
-            const nuevo = { id: idEditandoMov ? String(idEditandoMov) : nuevoId(), fecha: document.getElementById('in-fecha').value, tipo: tipoMuro, cat: document.getElementById('in-cat').value, con: con, nota: document.getElementById('in-nota').value.trim(), valor: val, pago: document.getElementById('in-pago').value, fijo: document.getElementById('in-fijo').checked, extra: document.getElementById('in-extra').checked, huchaId: null, huchaAccion: null };
+            const datos = { fecha: document.getElementById('in-fecha').value, valor: document.getElementById('in-valor').value, cat: document.getElementById('in-cat').value, con: document.getElementById('in-con').value };
+            const validacion = validarMovimiento(datos);
+            if (!validacion.ok) { notificar(validacion.mensaje, null, 4000); const campo = document.getElementById(validacion.campo); if (campo) campo.focus(); return; }
+            const nuevo = { id: idEditandoMov ? String(idEditandoMov) : nuevoId(), fecha: datos.fecha, tipo: tipoMuro, cat: datos.cat, con: datos.con, nota: document.getElementById('in-nota').value.trim(), valor: validacion.valor, pago: document.getElementById('in-pago').value, fijo: document.getElementById('in-fijo').checked, extra: document.getElementById('in-extra').checked, huchaId: null, huchaAccion: null };
+            const editando = !!idEditandoMov;
             let mensajeOk = "Guardado";
-            if(idEditandoMov) { const idx = db.movs.findIndex(m => String(m.id) === String(idEditandoMov)); if(idx === -1) return notificar("Ese movimiento ya no existe"); const old = db.movs[idx]; nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; db.movs[idx] = nuevo; mensajeOk = "Actualizado"; } else { db.movs.push(nuevo); }
-            if (save()) { notificar(mensajeOk); cancelarEdicion(); }
+            if(editando) { const idx = db.movs.findIndex(m => String(m.id) === String(idEditandoMov)); if(idx === -1) return notificar("Ese movimiento ya no existe"); const old = db.movs[idx]; nuevo.huchaId = old.huchaId; nuevo.huchaAccion = old.huchaAccion; db.movs[idx] = nuevo; mensajeOk = "Actualizado"; } else { db.movs.push(nuevo); }
+            if (!save()) return;
+            notificar(mensajeOk);
+            if (editando) { cancelarEdicion(); return; }
+            guardarUltimoTipo(tipoMuro);
+            // Para apuntar varios seguidos parecidos: se mantienen fecha, tipo, categoría,
+            // concepto, pago y fijo/extra; solo se limpian importe y nota.
+            document.getElementById('in-valor').value = "";
+            document.getElementById('in-nota').value = "";
+            document.getElementById('in-valor').focus();
         }
-        function editarMov(id) { const m = db.movs.find(x => String(x.id) === String(id)); if(!m) return; idEditandoMov = id; document.getElementById('in-fecha').value = m.fecha; document.getElementById('in-valor').value = m.valor; setTipoMuro(m.tipo); document.getElementById('in-cat').value = m.cat; cargarConceptosMuro(); document.getElementById('in-con').value = m.con; document.getElementById('in-nota').value = m.nota || ""; document.getElementById('in-pago').value = m.pago || 'EFECTIVO'; document.getElementById('in-fijo').checked = m.fijo; document.getElementById('in-extra').checked = m.extra; checkLogic('init'); document.getElementById('btn-guardar').innerText = "ACTUALIZAR"; document.getElementById('btn-guardar').className = "w-full bg-emerald-600 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.remove('hidden'); document.getElementById('muro').scrollIntoView({behavior:'smooth'}); }
-        function cancelarEdicion() { idEditandoMov = null; document.getElementById('in-valor').value = ""; document.getElementById('in-cat').value = ""; document.getElementById('in-con').innerHTML = ""; document.getElementById('in-nota').value = ""; document.getElementById('in-fijo').checked = false; document.getElementById('in-extra').checked = false; checkLogic('init'); document.getElementById('btn-guardar').innerText = "GUARDAR MOVIMIENTO"; document.getElementById('btn-guardar').className = "w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-4 shadow-lg"; document.getElementById('btn-cancelar').classList.add('hidden'); }
+        function repetirUltimo() {
+            const ultimo = (db.movs || [])[db.movs.length - 1];
+            if (!ultimo) return notificar('Todavía no hay movimientos para repetir. Apunta el primero y luego podrás repetirlo.', null, 4000);
+            if (idEditandoMov) cancelarEdicion();
+            setTipoMuro(ultimo.tipo === 'Gasto' ? 'Gasto' : 'Ingreso');
+            const selCat = document.getElementById('in-cat'); asegurarOpcion(selCat, ultimo.cat); selCat.value = ultimo.cat || '';
+            cargarConceptosMuro();
+            const selCon = document.getElementById('in-con'); asegurarOpcion(selCon, ultimo.con); selCon.value = ultimo.con || '';
+            document.getElementById('in-fecha').value = fechaHoyISO();
+            document.getElementById('in-valor').value = formatoImporteES(ultimo.valor);
+            document.getElementById('in-nota').value = "";
+            const selPago = document.getElementById('in-pago'); asegurarOpcion(selPago, ultimo.pago || 'EFECTIVO'); selPago.value = ultimo.pago || 'EFECTIVO';
+            document.getElementById('in-fijo').checked = !!ultimo.fijo;
+            document.getElementById('in-extra').checked = !!ultimo.extra;
+            checkLogic('init');
+            document.getElementById('card-form').scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('in-valor').focus();
+            notificar('Último movimiento cargado. Revisa los datos y pulsa Guardar.', null, 4000);
+        }
+        function editarMov(id) {
+            const m = db.movs.find(x => String(x.id) === String(id)); if(!m) return;
+            idEditandoMov = id;
+            document.getElementById('in-fecha').value = m.fecha;
+            document.getElementById('in-valor').value = formatoImporteES(m.valor);
+            setTipoMuro(m.tipo === 'Gasto' ? 'Gasto' : 'Ingreso');
+            const selCat = document.getElementById('in-cat'); asegurarOpcion(selCat, m.cat); selCat.value = m.cat || '';
+            cargarConceptosMuro();
+            const selCon = document.getElementById('in-con'); asegurarOpcion(selCon, m.con); selCon.value = m.con || '';
+            document.getElementById('in-nota').value = m.nota || "";
+            const selPago = document.getElementById('in-pago'); asegurarOpcion(selPago, m.pago || 'EFECTIVO'); selPago.value = m.pago || 'EFECTIVO';
+            document.getElementById('in-fijo').checked = !!m.fijo;
+            document.getElementById('in-extra').checked = !!m.extra;
+            checkLogic('init');
+            document.getElementById('btn-guardar').innerText = "ACTUALIZAR";
+            document.getElementById('btn-guardar').className = "w-full bg-emerald-600 text-white py-3 rounded-xl font-black text-xs uppercase mt-2 shadow-lg";
+            document.getElementById('btn-cancelar').classList.remove('hidden');
+            document.getElementById('card-form').scrollIntoView({behavior:'smooth'});
+        }
+        function cancelarEdicion() {
+            idEditandoMov = null;
+            document.getElementById('in-valor').value = "";
+            document.getElementById('in-nota').value = "";
+            document.getElementById('in-fijo').checked = false;
+            document.getElementById('in-extra').checked = false;
+            setTipoMuro(leerUltimoTipo());
+            checkLogic('init');
+            document.getElementById('btn-guardar').innerText = "GUARDAR MOVIMIENTO";
+            document.getElementById('btn-guardar').className = "w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-2 shadow-lg";
+            document.getElementById('btn-cancelar').classList.add('hidden');
+        }
         function clonarFijos() {
             if (mesSeleccionado.startsWith('AÑO')) return notificar("No disp en Anual");
             let [anio, mes] = mesSeleccionado.split('-').map(Number);
@@ -2042,7 +2144,7 @@ const ctxEverest = document.getElementById('chartEverest');
         aplicarIconoTema();
         function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); } }
 
-     checkLogic('init'); document.getElementById('in-fecha').valueAsDate = new Date(); setTipoMuro('Ingreso'); actualizarUI(); actualizarInfoCopiaAuto();
+     checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); setTipoMuro(leerUltimoTipo()); actualizarUI(); actualizarInfoCopiaAuto();
      if (avisoArranque) setTimeout(() => alert('⚠️ ' + avisoArranque), 600);
       const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda hacer Backup"), 3000); }
     </script> <!-- 🔥 ESTA ES LA LÍNEA QUE FALTABA 🔥 -->
