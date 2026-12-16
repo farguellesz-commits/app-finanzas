@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.39</title>
+    <title>FINANZAS V21.40</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.39</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.40</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -165,11 +165,12 @@
 
     
     <nav class="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200 dark:border-slate-800 flex justify-around z-50 pb-safe shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
-        <button onclick="showTab('muro')" id="nav-muro" class="flex-1 py-3 text-center nav-active"><i class="fas fa-wallet text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Inicio</span></button>
-        <button onclick="showTab('graficos')" id="nav-graficos" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-chart-pie text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Gráficos</span></button>
-        <button onclick="showTab('huchas')" id="nav-huchas" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-piggy-bank text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Huchas</span></button>
-        <button onclick="showTab('config')" id="nav-config" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-sliders-h text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Ajustes</span></button>
-        <button onclick="showTab('control')" id="nav-control" class="flex-1 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-bullseye text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Control</span></button>
+        <button onclick="showTab('muro')" id="nav-muro" class="flex-1 min-w-0 py-3 text-center nav-active"><i class="fas fa-wallet text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Inicio</span></button>
+        <button onclick="showTab('graficos')" id="nav-graficos" class="flex-1 min-w-0 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-chart-pie text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Gráficos</span></button>
+        <button onclick="showTab('huchas')" id="nav-huchas" class="flex-1 min-w-0 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-piggy-bank text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Huchas</span></button>
+        <button onclick="showTab('saldos')" id="nav-saldos" class="flex-1 min-w-0 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-landmark text-lg mb-1"></i><br><span class="block truncate text-[11px] uppercase font-black">Saldos</span></button>
+        <button onclick="showTab('config')" id="nav-config" class="flex-1 min-w-0 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-sliders-h text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Ajustes</span></button>
+        <button onclick="showTab('control')" id="nav-control" class="flex-1 min-w-0 py-3 text-center text-slate-500 dark:text-slate-400"><i class="fas fa-bullseye text-lg mb-1"></i><br><span class="text-[11px] uppercase font-black">Control</span></button>
     </nav>
 
     <div id="muro" class="tab-content active p-3 max-w-2xl mx-auto">
@@ -384,6 +385,58 @@
         <div id="lista-huchas" class="space-y-3"></div>
     </div>
 
+    <div id="saldos" class="tab-content p-4 max-w-2xl mx-auto pb-24">
+        <div class="card bg-slate-900 text-white border-none shadow-2xl">
+            <p class="text-[12px] text-blue-400 uppercase font-black tracking-[0.2em] text-center mb-1">Patrimonio en saldos</p>
+            <p id="saldos-patrimonio" class="text-4xl font-black tracking-tighter text-center mb-2">0,00 €</p>
+            <p class="text-[12px] text-center text-slate-300 font-bold">Disponible en saldos (sin Fondos): <span id="saldos-disponible" class="text-white font-black">0,00 €</span></p>
+            <p id="saldos-aviso" class="hidden text-[12px] font-bold text-amber-300 bg-amber-900/30 border border-amber-800/50 rounded-xl p-3 mt-3 text-center"></p>
+        </div>
+
+        <div id="saldos-iniciales" class="hidden card border-l-4 border-blue-500 shadow-lg text-center">
+            <p class="text-[12px] font-bold text-slate-600 mb-3">Todavía no tienes saldos. Crea tus cuatro etiquetas y rellena cada importe cuando quieras: hasta que metas algún importe, tu patrimonio seguirá calculándose como hasta ahora.</p>
+            <button type="button" onclick="crearSaldosIniciales()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700">Crear mis 4 saldos</button>
+        </div>
+
+        <div id="lista-saldos" class="space-y-3 mb-4"></div>
+
+        <div class="card border-l-4 border-indigo-500 shadow-lg" id="card-form-saldo">
+            <h3 id="saldo-form-titulo" class="text-[12px] font-black text-indigo-600 uppercase mb-3">Añadir saldo</h3>
+            <div class="space-y-3">
+                <div>
+                    <label for="saldo-etiqueta" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Etiqueta</label>
+                    <input type="text" id="saldo-etiqueta" placeholder="Ej: Bancos (Corriente)" class="font-bold text-[12px] bg-slate-50">
+                </div>
+                <label class="flex items-center gap-2 bg-slate-50 p-3 rounded-xl border border-slate-100 cursor-pointer">
+                    <input type="checkbox" id="saldo-es-fondos" onchange="actualizarFormSaldo()" class="w-5 h-5 accent-indigo-600">
+                    <span class="text-[12px] font-black uppercase text-slate-600">Es Fondos (invertido y valoración)</span>
+                </label>
+                <div id="saldo-campo-saldo">
+                    <label for="saldo-importe" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Saldo</label>
+                    <input type="text" inputmode="decimal" autocomplete="off" id="saldo-importe" placeholder="0,00 €" class="font-black text-blue-600 text-lg text-right bg-slate-50">
+                </div>
+                <div id="saldo-campos-fondos" class="hidden grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="saldo-invertido" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Invertido</label>
+                        <input type="text" inputmode="decimal" autocomplete="off" id="saldo-invertido" placeholder="0,00 €" class="font-black text-blue-600 text-base text-right bg-slate-50">
+                    </div>
+                    <div>
+                        <label for="saldo-valoracion" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Valoración actual</label>
+                        <input type="text" inputmode="decimal" autocomplete="off" id="saldo-valoracion" placeholder="0,00 €" class="font-black text-blue-600 text-base text-right bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label for="saldo-fecha" id="saldo-fecha-label" class="block text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 mb-1">Fecha de actualización</label>
+                    <input type="date" id="saldo-fecha" class="text-xs font-bold text-slate-600 bg-slate-50">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="guardarSaldo()" id="btn-save-saldo" class="flex-1 bg-slate-900 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow">Guardar saldo</button>
+                    <button type="button" onclick="cancelarEditSaldo()" id="btn-cancel-saldo" class="hidden w-24 bg-slate-200 text-slate-500 py-3 rounded-xl font-black text-[12px] uppercase">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="config" class="tab-content p-4 max-w-2xl mx-auto pb-24">
         <div class="card bg-blue-50/50 mt-4 mb-6">
             <h3 class="text-[12px] font-black text-blue-600 uppercase mb-3 tracking-widest">Control Presupuestario</h3>
@@ -589,9 +642,9 @@
         // Valida y normaliza la base de datos. No toca nada fuera: devuelve una copia limpia.
         // ok=false si la estructura no es reconocible. Los elementos inválidos se descartan y se cuentan.
         function normalizarDB(raw) {
-            const resultado = { ok: false, db: { movs: [], config: [], huchas: [] }, errores: [], descartados: 0, avisos: [] };
+            const resultado = { ok: false, db: { movs: [], config: [], huchas: [], saldos: [] }, errores: [], descartados: 0, avisos: [] };
             if (!raw || typeof raw !== 'object' || Array.isArray(raw)) { resultado.errores.push('El archivo no contiene datos de la app.'); return resultado; }
-            if (!Array.isArray(raw.movs) && !Array.isArray(raw.config) && !Array.isArray(raw.huchas)) {
+            if (!Array.isArray(raw.movs) && !Array.isArray(raw.config) && !Array.isArray(raw.huchas) && !Array.isArray(raw.saldos)) {
                 resultado.errores.push('No se reconocen movimientos, presupuestos ni huchas en el archivo.');
                 return resultado;
             }
@@ -644,6 +697,20 @@
                     extra: aBooleano(c.extra), anio: /^\d{4}$/.test(aTexto(c.anio)) ? aTexto(c.anio) : '2026'
                 });
             });
+
+            // Saldos: si vienen mal se ignoran/reparan con aviso, sin perder el resto
+            // ni bloquear la restauración (no cuentan como descartados).
+            if (raw.saldos !== undefined && !Array.isArray(raw.saldos)) {
+                resultado.avisos.push('La lista de saldos estaba dañada y se ha ignorado; el resto de tus datos se ha conservado.');
+            } else {
+                const idsSaldos = new Set();
+                let saldosIgnorados = 0;
+                (raw.saldos || []).forEach(saldoRaw => {
+                    const saldo = normalizarSaldo(saldoRaw, idsSaldos);
+                    if (saldo) resultado.db.saldos.push(saldo); else saldosIgnorados++;
+                });
+                if (saldosIgnorados > 0) resultado.avisos.push(saldosIgnorados + ' saldo(s) con datos no válidos se han ignorado; el resto se ha conservado.');
+            }
             return resultado;
         }
         function resumenDB(datos) {
@@ -652,6 +719,7 @@
                 movimientos: (datos.movs || []).length,
                 huchas: (datos.huchas || []).length,
                 presupuestos: (datos.config || []).length,
+                saldos: (datos.saldos || []).length,
                 desde: fechas.length ? fechas[0] : null,
                 hasta: fechas.length ? fechas[fechas.length - 1] : null
             };
@@ -659,6 +727,7 @@
         function textoResumenDB(datos) {
             const r = resumenDB(datos);
             let texto = r.movimientos + ' movimientos, ' + r.huchas + ' huchas y ' + r.presupuestos + ' presupuestos';
+            if (r.saldos > 0) texto += ' y ' + r.saldos + ' saldos';
             if (r.desde) texto += ', del ' + fechaLegible(r.desde) + ' al ' + fechaLegible(r.hasta);
             return texto;
         }
@@ -792,7 +861,7 @@
         // Prepara la importación de un Excel sin tocar los datos: canonicaliza nombres,
         // omite duplicados, marca fijos/extras y agrupa los no asignados para decidir.
         function prepararImportacionExcel(rows, datos) {
-            const dbActual = datos || { movs: [], config: [], huchas: [] };
+            const dbActual = datos || { movs: [], config: [], huchas: [], saldos: [] };
             const campo = (row, nombres) => {
                 for (const clave of Object.keys(row || {})) {
                     if (nombres.includes(textoNorm(clave))) return row[clave];
@@ -886,7 +955,7 @@
         // devuelve los movimientos listos y las entradas de configuración a crear.
         // decisiones: { claveGrupo: { accion: 'crear'|'asignar'|'talcual', cfgId } }
         function aplicarDecisionesImportacion(prep, decisiones, datos) {
-            const dbActual = datos || { movs: [], config: [], huchas: [] };
+            const dbActual = datos || { movs: [], config: [], huchas: [], saldos: [] };
             const movs = (prep.nuevos || []).map(m => ({ ...m }));
             const configNuevas = [];
             const yaCreadas = new Set();
@@ -912,6 +981,134 @@
             });
             return { movs: movs, configNuevas: configNuevas };
         }
+        // === Saldos y patrimonio (definiciones de Fernando, 2026-12-16) ===
+        // Disponible = ingresos - gastos (la inversión no resta; el monedero ya
+        // está dentro). Patrimonio nuevo = suma de saldos actualizados a mano,
+        // con Fondos por su valoración. Ejemplo confirmado: Bancos 10.000 +
+        // Otros bancos 5.000 + Fondos (invertido 10.000, valoración 10.250) +
+        // Monedero 200 -> patrimonio 25.450 y base del Colchón 15.200.
+        const ETIQUETAS_SALDOS_INICIALES = [
+            { etiqueta: 'Bancos (Corriente)', esFondos: false },
+            { etiqueta: 'Otros bancos', esFondos: false },
+            { etiqueta: 'Fondos', esFondos: true },
+            { etiqueta: 'Monedero', esFondos: false }
+        ];
+        function saldosIniciales() {
+            return ETIQUETAS_SALDOS_INICIALES.map(e => ({
+                id: nuevoId(), etiqueta: e.etiqueta, esFondos: e.esFondos,
+                saldo: 0, invertido: 0, valoracion: 0, fecha: ''
+            }));
+        }
+        function importeSaldo(valor) {
+            const n = parseImporteES(valor);
+            return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+        }
+        function normalizarSaldo(raw, idsUsados) {
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+            const etiqueta = textoLimpio(raw.etiqueta ?? raw.nombre);
+            if (!etiqueta) return null;
+            const esFondos = aBooleano(raw.esFondos ?? raw.fondos);
+            const saldo = importeSaldo(raw.saldo ?? 0);
+            const invertido = importeSaldo(raw.invertido ?? 0);
+            const valoracion = importeSaldo(raw.valoracion ?? raw.valoración ?? 0);
+            if (!Number.isFinite(saldo) || !Number.isFinite(invertido) || !Number.isFinite(valoracion)) return null;
+            const fecha = aTexto(raw.fecha).trim();
+            return {
+                id: idUnico(raw.id, idsUsados || new Set()), etiqueta: etiqueta, esFondos: esFondos,
+                saldo: esFondos ? 0 : saldo,
+                invertido: esFondos ? invertido : 0,
+                valoracion: esFondos ? valoracion : 0,
+                fecha: esFechaISOValida(fecha) ? fecha : ''
+            };
+        }
+        function valorSaldo(saldo) {
+            if (!saldo) return 0;
+            return saldo.esFondos ? (Number(saldo.valoracion) || 0) : (Number(saldo.saldo) || 0);
+        }
+        function resumenSaldos(saldos) {
+            const lista = Array.isArray(saldos) ? saldos : [];
+            let patrimonio = 0, disponible = 0, fondosInvertido = 0, fondosValoracion = 0, hayImportes = false;
+            lista.forEach(saldo => {
+                if (!saldo) return;
+                patrimonio += valorSaldo(saldo);
+                if (saldo.esFondos) {
+                    fondosInvertido += Number(saldo.invertido) || 0;
+                    fondosValoracion += Number(saldo.valoracion) || 0;
+                    if ((Number(saldo.invertido) || 0) !== 0 || (Number(saldo.valoracion) || 0) !== 0) hayImportes = true;
+                } else {
+                    disponible += Number(saldo.saldo) || 0;
+                    if ((Number(saldo.saldo) || 0) !== 0) hayImportes = true;
+                }
+            });
+            return {
+                cantidad: lista.length, patrimonio: patrimonio, disponible: disponible,
+                fondosInvertido: fondosInvertido, fondosValoracion: fondosValoracion,
+                hayImportes: hayImportes
+            };
+        }
+        function evolucionFondos(saldo) {
+            const invertido = Number(saldo && saldo.invertido) || 0;
+            const valoracion = Number(saldo && saldo.valoracion) || 0;
+            const diferencia = valoracion - invertido;
+            return { diferencia: diferencia, pct: invertido !== 0 ? (diferencia / Math.abs(invertido)) * 100 : null };
+        }
+        // Patrimonio: suma de saldos si ya ha metido algún importe; si no, la
+        // fórmula anterior (ingresos - gastos + inversión) para no ver un cero.
+        function patrimonioActual(datos, movsHistorial) {
+            const resumen = resumenSaldos(datos && datos.saldos);
+            if (resumen.hayImportes) return { valor: resumen.patrimonio, desdeSaldos: true, resumen: resumen };
+            return { valor: calcularTotales(movsHistorial || []).patrimonio, desdeSaldos: false, resumen: resumen };
+        }
+        function validarSaldo(d) {
+            const datos = d || {};
+            const etiqueta = textoLimpio(datos.etiqueta);
+            if (!etiqueta) return { ok: false, campo: 'saldo-etiqueta', mensaje: 'Falta la etiqueta del saldo. Escribe por ejemplo Bancos (Corriente).' };
+            const esFondos = !!datos.esFondos;
+            const fecha = aTexto(datos.fecha).trim();
+            if (!fecha) return { ok: false, campo: 'saldo-fecha', mensaje: esFondos ? 'Falta la fecha de la última valoración.' : 'Falta la fecha de actualización del saldo.' };
+            if (!esFechaISOValida(fecha)) return { ok: false, campo: 'saldo-fecha', mensaje: 'Esa fecha no es válida. Revisa el día, el mes y el año.' };
+            if (esFondos) {
+                const invertido = importeSaldo(datos.invertido);
+                if (!Number.isFinite(invertido)) return { ok: false, campo: 'saldo-invertido', mensaje: 'Falta lo invertido en Fondos o no se entiende. Escríbelo por ejemplo 10.000,00.' };
+                const valoracion = importeSaldo(datos.valoracion);
+                if (!Number.isFinite(valoracion)) return { ok: false, campo: 'saldo-valoracion', mensaje: 'Falta la valoración actual de Fondos o no se entiende. Escríbela por ejemplo 10.250,00.' };
+                if (invertido < 0 || valoracion < 0) return { ok: false, campo: invertido < 0 ? 'saldo-invertido' : 'saldo-valoracion', mensaje: 'En Fondos, lo invertido y la valoración no pueden ser negativos.' };
+                return { ok: true, saldo: { etiqueta: etiqueta, esFondos: true, saldo: 0, invertido: invertido, valoracion: valoracion, fecha: fecha } };
+            }
+            const saldo = importeSaldo(datos.saldo);
+            if (!Number.isFinite(saldo)) return { ok: false, campo: 'saldo-importe', mensaje: 'Falta el saldo o no se entiende. Escríbelo por ejemplo 1.234,56.' };
+            return { ok: true, saldo: { etiqueta: etiqueta, esFondos: false, saldo: saldo, invertido: 0, valoracion: 0, fecha: fecha } };
+        }
+        // Indicadores de Control con las definiciones de Fernando. Ejemplo:
+        // ingresos 2.000, gastos 1.200, inversión 300 -> Apartado 15% y
+        // Lo que sobra 40% (disponible 800 / ingresos). Antes Inicio daba 25%
+        // porque incluía la inversión entre los gastos.
+        function indicadoresControl(d) {
+            const datos = d || {};
+            const ingresos = Number(datos.ingresos) || 0;
+            const gastos = Number(datos.gastos) || 0; // sin inversión
+            const inversion = Number(datos.inversion) || 0;
+            const fijos = Number(datos.fijos) || 0;
+            const resumen = resumenSaldos(datos.saldos);
+            const usaSaldos = resumen.hayImportes;
+            const baseColchon = usaSaldos ? resumen.disponible : (Number(datos.liquidez) || 0);
+            const media = Number(datos.mediaGastoMensual) || 0;
+            return {
+                apartadoPct: ingresos > 0 ? (inversion / ingresos) * 100 : 0,
+                apartadoImporte: inversion,
+                sobraPct: ingresos > 0 ? ((ingresos - gastos) / ingresos) * 100 : 0,
+                sobraImporte: ingresos - gastos,
+                pesoFijosPct: ingresos > 0 ? (fijos / ingresos) * 100 : 0,
+                colchonBase: baseColchon,
+                colchonMeses: media > 0 && baseColchon > 0 ? baseColchon / media : 0,
+                colchonDesdeSaldos: usaSaldos
+            };
+        }
+        function textoObjetivoPct(real, objetivo) {
+            const obj = Number(objetivo) || 0;
+            if (obj <= 0) return '(sin objetivo)';
+            return '(' + ((Number(real) || 0) / obj * 100).toFixed(0) + '%)';
+        }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
         const BACKUP_AUTO_KEY = 'FINANZAS_BACKUP_AUTO_V1';
@@ -919,8 +1116,8 @@
 
         function cargarDB() {
             let crudo = null;
-            try { crudo = localStorage.getItem(DB_KEY); } catch (e) { avisoArranque = 'No se ha podido leer el almacenamiento del navegador.'; return { movs: [], config: [], huchas: [] }; }
-            if (!crudo) return { movs: [], config: [], huchas: [] };
+            try { crudo = localStorage.getItem(DB_KEY); } catch (e) { avisoArranque = 'No se ha podido leer el almacenamiento del navegador.'; return { movs: [], config: [], huchas: [], saldos: [] }; }
+            if (!crudo) return { movs: [], config: [], huchas: [], saldos: [] };
             try {
                 const norm = normalizarDB(JSON.parse(crudo));
                 if (!norm.ok) throw new Error(norm.errores.join(' '));
@@ -933,7 +1130,7 @@
             } catch (e) {
                 try { localStorage.setItem('FINANZAS_DATOS_CORRUPTOS_' + new Date().toISOString(), crudo); } catch (e2) { /* sin sitio */ }
                 avisoArranque = 'Tus datos guardados estaban dañados y no se han podido leer. Se ha conservado una copia del original en el navegador y la app arranca vacía. Si tienes una copia de seguridad (Backup Total), restáurala desde Ajustes.';
-                return { movs: [], config: [], huchas: [] };
+                return { movs: [], config: [], huchas: [], saldos: [] };
             }
         }
         let db = cargarDB();
@@ -967,7 +1164,7 @@
                 alert('⚠️ No se ha podido guardar: el almacenamiento del navegador está lleno o no está disponible.\n\nTus últimos cambios están solo en pantalla y se perderán al cerrar. Descarga ahora una copia de seguridad desde Ajustes (Backup Total) y libera espacio.');
                 return false;
             }
-            try { actualizarUI(); renderHuchas(); renderPresupuestos(); actualizarInfoCopiaAuto(); } catch (e) { console.error(e); }
+            try { actualizarUI(); renderHuchas(); renderSaldos(); renderPresupuestos(); if (typeof renderControl === 'function') renderControl(); actualizarInfoCopiaAuto(); } catch (e) { console.error(e); }
             return true;
         }
 
@@ -1011,7 +1208,7 @@
             if (!guardarCopiaAutomatica('antes de restaurar la copia automática')) return;
             db = norm.db;
             if (save()) { actualizarSelectsMuro(); if (typeof renderControl === 'function') renderControl(); notificar('Copia automática restaurada'); }
-            else { db = anterior; actualizarUI(); renderHuchas(); renderPresupuestos(); }
+            else { db = anterior; actualizarUI(); renderHuchas(); renderSaldos(); renderPresupuestos(); }
         }
 
         let tipoMuro = 'Ingreso'; let fechaActual = new Date(); let mesSeleccionado = fechaActual.toISOString().slice(0, 7); let anioActual = fechaActual.getFullYear().toString();
@@ -1045,7 +1242,7 @@
                 if (!guardarCopiaAutomatica('antes de restaurar una copia manual')) return;
                 db = norm.db;
                 if (save()) { actualizarSelectsMuro(); if (typeof renderControl === 'function') renderControl(); notificar('Datos restaurados'); }
-                else { db = anterior; actualizarUI(); renderHuchas(); renderPresupuestos(); }
+                else { db = anterior; actualizarUI(); renderHuchas(); renderSaldos(); renderPresupuestos(); }
             };
             reader.onerror = function() { alert('No se ha podido leer el archivo y no se ha tocado nada.'); };
             reader.readAsText(file);
@@ -1451,16 +1648,18 @@ function importarDatosExcel(e) {
             let fechaLimite = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4,8) + "-12-31" : mesSeleccionado + "-31";
             const historial = db.movs.filter(m => m.fecha <= fechaLimite);
             
-         // Patrimonio = Ingresos - Gastos + Inversión (fórmula de Fernando).
-         const patrimonioCalc = calcularTotales(historial).patrimonio;
+         // Patrimonio: suma de saldos si ya ha metido importes; si no, la
+         // fórmula anterior (ingresos - gastos + inversión) como respaldo.
+         const patrimonioCalc = patrimonioActual(db, historial).valor;
             document.getElementById('patrimonio-total').innerText = patrimonioCalc.toFixed(2) + "€";
             let kpiHtml = '';
-            if(totalIngresos > 0) { 
-                const ahorroReal = totalIngresos - gastosConsumo; 
-                const tasa = (ahorroReal / totalIngresos) * 100; 
-                if(tasa >= 0) kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-emerald-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-up"></i> Ahorro: ${tasa.toFixed(1)}%</span>`; 
-                else kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-down"></i> Déficit: ${Math.abs(tasa).toFixed(1)}%</span>`; 
-            } else if (gastosConsumo > 0) { 
+            if(totalIngresos > 0) {
+                // Lo que sobra = disponible / ingresos (la inversión no resta),
+                // igual que en Control. Antes incluía la inversión y daba otro %.
+                const tasa = (disp / totalIngresos) * 100;
+                if(tasa >= 0) kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-emerald-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-up"></i> Lo que sobra: ${tasa.toFixed(1)}%</span>`;
+                else kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0"><i class="fas fa-arrow-trend-down"></i> Déficit: ${Math.abs(tasa).toFixed(1)}%</span>`;
+            } else if (gastosConsumo > 0) {
                 kpiHtml += `<span class="bg-slate-900/50 px-2.5 py-1 rounded-full border border-slate-700 text-[12px] text-rose-400 font-black shadow-sm whitespace-nowrap shrink-0">Sin ingresos, solo gastos</span>`; 
             }
             if (gastosAhorro > 0) {
@@ -2061,8 +2260,7 @@ const ctxEverest = document.getElementById('chartEverest');
                 const gasConsumoPeriodo = movsPeriodo.filter(m => m.tipo === 'Gasto' && !esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
                 const gasFijosPeriodo = movsPeriodo.filter(m => m.tipo === 'Gasto' && !esInv(m) && m.fijo).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
 
-                const tasaAhorro = ingPeriodo > 0 ? (((ingPeriodo - gasConsumoPeriodo) / ingPeriodo) * 100) : 0;
-                const pesoFijos = ingPeriodo > 0 ? ((gasFijosPeriodo / ingPeriodo) * 100) : 0;
+                const inversionPeriodo = movsPeriodo.filter(m => esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
 
                 // Liquidez acumulada histórica (Ingresos - Gastos totales, incluyendo salidas a inversión) hasta el cierre del año seleccionado
                 const liquidezActual = (db.movs || [])
@@ -2077,23 +2275,33 @@ const ctxEverest = document.getElementById('chartEverest');
                     baseGastoRunway = (db.movs || []).filter(m => m.fecha && m.fecha.startsWith(anioAnterior) && m.tipo === 'Gasto' && !esInv(m)).reduce((s, m) => s + parseFloat(m.valor || 0), 0);
                 }
                 const mediaGastoMensual = mesesConGasto.length > 0 ? (baseGastoRunway / mesesConGasto.length) : 0;
-                const mesesRunway = (mediaGastoMensual > 0 && liquidezActual > 0) ? (liquidezActual / mediaGastoMensual) : 0;
+                const indicadores = indicadoresControl({
+                    ingresos: ingPeriodo, gastos: gasConsumoPeriodo, inversion: inversionPeriodo,
+                    fijos: gasFijosPeriodo, saldos: db.saldos,
+                    liquidez: liquidezActual, mediaGastoMensual: mediaGastoMensual
+                });
+                const mesesRunway = indicadores.colchonMeses;
 
                 const saludHtml = `
-                    <div class="grid grid-cols-3 gap-2 mb-4">
+                    <div class="grid grid-cols-2 gap-2 mb-4">
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
-                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Parte que ahorras</p>
-                            <p class="text-sm font-black ${tasaAhorro >= 20 ? 'text-emerald-600' : (tasaAhorro >= 0 ? 'text-amber-500' : 'text-rose-600')} mt-0.5">${tasaAhorro.toFixed(1)}%</p>
+                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Apartado en inversión</p>
+                            <p class="text-sm font-black text-purple-600 mt-0.5">${indicadores.apartadoPct.toFixed(1)}%</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${indicadores.apartadoImporte.toFixed(0)}€ apartados</p>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
+                            <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Lo que sobra</p>
+                            <p class="text-sm font-black ${indicadores.sobraPct >= 20 ? 'text-emerald-600' : (indicadores.sobraPct >= 0 ? 'text-amber-500' : 'text-rose-600')} mt-0.5">${indicadores.sobraPct.toFixed(1)}%</p>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Objetivo: 20% o más</p>
                         </div>
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
                             <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Colchón</p>
                             <p class="text-sm font-black text-indigo-600 mt-0.5">${mesesRunway.toFixed(1)} <span class="text-[11px] font-bold">meses</span></p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${liquidezActual.toFixed(0)}€ disponibles</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${indicadores.colchonBase.toFixed(0)}€ ${indicadores.colchonDesdeSaldos ? 'en saldos disponibles' : 'disponibles'}</p>
                         </div>
                         <div class="bg-white p-2.5 rounded-2xl shadow-sm border border-slate-100 text-center">
                             <p class="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Parte en fijos</p>
-                            <p class="text-sm font-black ${pesoFijos <= 55 ? 'text-slate-700' : 'text-amber-600'} mt-0.5">${pesoFijos.toFixed(0)}%</p>
+                            <p class="text-sm font-black ${indicadores.pesoFijosPct <= 55 ? 'text-slate-700' : 'text-amber-600'} mt-0.5">${indicadores.pesoFijosPct.toFixed(0)}%</p>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${gasFijosPeriodo.toFixed(0)}€ fijos</p>
                         </div>
                     </div>`;
@@ -2187,7 +2395,7 @@ const ctxEverest = document.getElementById('chartEverest');
                             totalReal += g.real;
                             totalPrev += g.prev;
                             
-                            const pctCat = g.obj > 0 ? ((g.real / g.obj) * 100).toFixed(0) : 0;
+                            const pctCat = textoObjetivoPct(g.real, g.obj);
                             const desvCat = esIngreso ? (g.real - g.obj) : (g.obj - g.real);
                             const colorDesvCat = desvCat === 0 ? 'text-slate-500 dark:text-slate-400' : (desvCat > 0 ? 'text-emerald-500' : 'text-rose-500');
                             const catIdCls = `cat-row-${tipo}-${cat.replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -2201,12 +2409,12 @@ const ctxEverest = document.getElementById('chartEverest');
                                         <td class="p-1 text-right font-bold text-[11px] text-slate-900 leading-tight">${g.real.toFixed(0)}€${formatYoY(g.real, g.prev)}</td>
                                         <td class="p-1 text-right font-black text-[12px] ${colorDesvCat} leading-tight">
                                             ${desvCat > 0 ? '+' : ''}${desvCat.toFixed(0)}€ <br>
-                                            <span class="text-[11px] text-slate-500 font-medium">(${pctCat}%)</span>
+                                            <span class="text-[11px] text-slate-500 font-medium">${pctCat}</span>
                                         </td>
                                      </tr>`;
 
                             g.conceptos.forEach(c => {
-                                const pctCon = c.objPeriodo > 0 ? ((c.real / c.objPeriodo) * 100).toFixed(0) : 0;
+                                const pctCon = textoObjetivoPct(c.real, c.objPeriodo);
                                 const desvCon = esIngreso ? (c.real - c.objPeriodo) : (c.objPeriodo - c.real);
                                 const colorDesvCon = desvCon === 0 ? 'text-slate-500 dark:text-slate-400' : (desvCon > 0 ? 'text-emerald-500' : 'text-rose-500');
 
@@ -2220,7 +2428,7 @@ const ctxEverest = document.getElementById('chartEverest');
                                             <td class="p-1 text-right font-bold text-[12px] text-slate-700 leading-tight">${c.real.toFixed(0)}€${formatYoY(c.real, c.prev)}</td>
                                             <td class="p-1 text-right font-bold text-[11px] ${colorDesvCon} leading-tight">
                                                 ${desvCon > 0 ? '+' : ''}${desvCon.toFixed(0)}€ <br>
-                                                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">(${pctCon}%)</span>
+                                                <span class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">${pctCon}</span>
                                             </td>
                                          </tr>`;
                             });
@@ -2229,7 +2437,7 @@ const ctxEverest = document.getElementById('chartEverest');
 
                     const totalDesv = esIngreso ? (totalReal - totalObj) : (totalObj - totalReal);
                     const colorTotalDesv = totalDesv === 0 ? 'text-slate-500 dark:text-slate-400' : (totalDesv > 0 ? 'text-emerald-500' : 'text-rose-500');
-                    const totalPct = totalObj > 0 ? ((totalReal/totalObj)*100).toFixed(0) : 0;
+                    const totalPct = textoObjetivoPct(totalReal, totalObj);
 
                     html += `</tbody>
                              <tfoot class="bg-slate-200/80 font-black text-slate-800 border-t-2 border-slate-300">
@@ -2239,7 +2447,7 @@ const ctxEverest = document.getElementById('chartEverest');
                                     <td class="p-1 text-right text-[11px] leading-tight">${totalReal.toFixed(0)}€${formatYoY(totalReal, totalPrev)}</td>
                                     <td class="p-1 text-right text-[12px] ${colorTotalDesv} leading-tight">
                                         ${totalDesv > 0 ? '+' : ''}${totalDesv.toFixed(0)}€ <br>
-                                        <span class="text-[11px] text-slate-600 font-medium">(${totalPct}%)</span>
+                                        <span class="text-[11px] text-slate-600 font-medium">${totalPct}</span>
                                     </td>
                                  </tr>
                              </tfoot>
@@ -2379,8 +2587,8 @@ const ctxEverest = document.getElementById('chartEverest');
             if (!confirm('¿BORRAR TODO el histórico?\n\nSe borrarán ' + textoResumenDB(db) + '.\n\nAntes se guardará una copia automática, que podrás restaurar desde Ajustes si te arrepientes.')) return;
             if (!guardarCopiaAutomatica('antes de borrar todo')) return;
             try { localStorage.removeItem(DB_KEY); } catch (e) { return alert('No se ha podido borrar: el almacenamiento no está disponible.'); }
-            db = { movs: [], config: [], huchas: [] };
-            actualizarUI(); renderHuchas(); renderPresupuestos(); actualizarSelectsMuro();
+            db = { movs: [], config: [], huchas: [], saldos: [] };
+            actualizarUI(); renderHuchas(); renderSaldos(); renderPresupuestos(); actualizarSelectsMuro();
             if (typeof renderControl === 'function') renderControl();
             notificar('Histórico borrado (copia automática guardada)');
         }
@@ -2439,9 +2647,141 @@ const ctxEverest = document.getElementById('chartEverest');
             if (typeof Chart !== 'undefined' && typeof actualizarUI === 'function') actualizarUI(); // redibuja los gráficos con los colores del tema
         }
         aplicarIconoTema();
-        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); } }
+        let idEditandoSaldo = null;
+        function formatoEuro(valor) {
+            const n = Number(valor) || 0;
+            return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+        function actualizarFormSaldo() {
+            const esFondos = document.getElementById('saldo-es-fondos').checked;
+            document.getElementById('saldo-campo-saldo').classList.toggle('hidden', esFondos);
+            const camposFondos = document.getElementById('saldo-campos-fondos');
+            camposFondos.classList.toggle('hidden', !esFondos);
+            camposFondos.classList.toggle('grid', esFondos);
+            document.getElementById('saldo-fecha-label').innerText = esFondos ? 'Fecha de la última valoración' : 'Fecha de actualización';
+        }
+        function renderSaldos() {
+            const lista = document.getElementById('lista-saldos');
+            if (!lista) return;
+            if (!Array.isArray(db.saldos)) db.saldos = [];
+            const resumen = resumenSaldos(db.saldos);
+            document.getElementById('saldos-patrimonio').innerText = formatoEuro(resumen.patrimonio);
+            document.getElementById('saldos-disponible').innerText = formatoEuro(resumen.disponible);
+            const aviso = document.getElementById('saldos-aviso');
+            if (!resumen.hayImportes) {
+                aviso.innerText = 'Aún no has metido importes: tu patrimonio en Inicio sigue calculándose como hasta ahora. Al meter tus saldos, pasará a ser esta suma.';
+                aviso.classList.remove('hidden');
+            } else aviso.classList.add('hidden');
+            document.getElementById('saldos-iniciales').classList.toggle('hidden', db.saldos.length > 0);
+            lista.innerHTML = db.saldos.map(saldo => {
+                const fechaTexto = saldo.fecha
+                    ? (saldo.esFondos ? 'Última valoración: ' : 'Actualizado: ') + fechaLegible(saldo.fecha)
+                    : 'Sin actualizar todavía';
+                let detalle = '';
+                if (saldo.esFondos) {
+                    const ev = evolucionFondos(saldo);
+                    const signo = ev.diferencia > 0 ? '+' : '';
+                    const colorEv = ev.diferencia > 0 ? 'text-emerald-600' : (ev.diferencia < 0 ? 'text-rose-600' : 'text-slate-500 dark:text-slate-400');
+                    detalle = `<div class="grid grid-cols-2 gap-2 mt-2 text-center">
+                            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400">Invertido</p><p class="text-[12px] font-black text-slate-700">${formatoEuro(saldo.invertido)}</p></div>
+                            <div class="bg-slate-50 rounded-xl p-2"><p class="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400">Evolución</p><p class="text-[12px] font-black ${colorEv}">${signo}${formatoEuro(ev.diferencia)}${ev.pct === null ? '' : ' (' + signo + ev.pct.toFixed(1).replace('.', ',') + '%)'}</p></div>
+                        </div>`;
+                }
+                return `<div class="card p-0 overflow-hidden shadow-sm border-l-4 ${saldo.esFondos ? 'border-purple-500' : 'border-blue-500'}">
+                    <div class="p-3">
+                        <div class="flex justify-between items-start gap-2">
+                            <div class="min-w-0">
+                                <p class="font-black text-sm uppercase text-slate-800 break-words">${escapeHtml(saldo.etiqueta)}</p>
+                                <p class="text-[12px] font-bold ${saldo.esFondos ? 'text-purple-600' : 'text-slate-500 dark:text-slate-400'}">${fechaTexto}</p>
+                            </div>
+                            <p class="font-black text-xl whitespace-nowrap text-slate-900">${formatoEuro(valorSaldo(saldo))}</p>
+                        </div>
+                        ${detalle}
+                    </div>
+                    <div class="flex border-t border-slate-100 divide-x divide-slate-100">
+                        <button type="button" onclick="editarSaldo(${idArg(saldo.id)})" class="card-action-btn text-slate-500 hover:text-blue-600 hover:bg-white/40" aria-label="Editar saldo"><i class="fas fa-pencil-alt"></i> <span class="text-[12px] font-black uppercase">Editar</span></button>
+                        <button type="button" onclick="borrarSaldo(${idArg(saldo.id)})" class="card-action-btn text-slate-500 hover:text-rose-600 hover:bg-white/40" aria-label="Borrar saldo"><i class="fas fa-trash"></i> <span class="text-[12px] font-black uppercase">Borrar</span></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+        function crearSaldosIniciales() {
+            if (!Array.isArray(db.saldos)) db.saldos = [];
+            if (db.saldos.length > 0) return;
+            db.saldos = saldosIniciales();
+            if (save()) notificar('Saldos creados: rellena cada importe');
+            else { db.saldos = []; renderSaldos(); }
+        }
+        function guardarSaldo() {
+            const datos = {
+                etiqueta: document.getElementById('saldo-etiqueta').value,
+                esFondos: document.getElementById('saldo-es-fondos').checked,
+                saldo: document.getElementById('saldo-importe').value,
+                invertido: document.getElementById('saldo-invertido').value,
+                valoracion: document.getElementById('saldo-valoracion').value,
+                fecha: document.getElementById('saldo-fecha').value
+            };
+            const validacion = validarSaldo(datos);
+            if (!validacion.ok) { notificar(validacion.mensaje, null, 4000); const campo = document.getElementById(validacion.campo); if (campo) campo.focus(); return; }
+            if (!Array.isArray(db.saldos)) db.saldos = [];
+            const anterior = db.saldos.map(saldo => ({ ...saldo }));
+            let mensaje = 'Saldo guardado';
+            if (idEditandoSaldo) {
+                const idx = db.saldos.findIndex(saldo => String(saldo.id) === String(idEditandoSaldo));
+                if (idx === -1) return notificar('Ese saldo ya no existe');
+                db.saldos[idx] = { ...validacion.saldo, id: db.saldos[idx].id };
+                mensaje = 'Saldo actualizado';
+            } else {
+                db.saldos.push({ ...validacion.saldo, id: nuevoId() });
+            }
+            if (save()) { notificar(mensaje); cancelarEditSaldo(); }
+            else { db.saldos = anterior; renderSaldos(); }
+        }
+        function editarSaldo(id) {
+            const saldo = (db.saldos || []).find(s => String(s.id) === String(id));
+            if (!saldo) return;
+            idEditandoSaldo = String(id);
+            document.getElementById('saldo-etiqueta').value = saldo.etiqueta;
+            document.getElementById('saldo-es-fondos').checked = !!saldo.esFondos;
+            document.getElementById('saldo-importe').value = formatoImporteES(saldo.saldo);
+            document.getElementById('saldo-invertido').value = formatoImporteES(saldo.invertido);
+            document.getElementById('saldo-valoracion').value = formatoImporteES(saldo.valoracion);
+            document.getElementById('saldo-fecha').value = saldo.fecha || fechaHoyISO();
+            document.getElementById('saldo-form-titulo').innerText = 'Editar saldo';
+            document.getElementById('btn-save-saldo').innerText = 'Actualizar saldo';
+            document.getElementById('btn-cancel-saldo').classList.remove('hidden');
+            actualizarFormSaldo();
+            document.getElementById('card-form-saldo').scrollIntoView({ behavior: 'smooth' });
+        }
+        function cancelarEditSaldo() {
+            idEditandoSaldo = null;
+            document.getElementById('saldo-etiqueta').value = '';
+            document.getElementById('saldo-es-fondos').checked = false;
+            document.getElementById('saldo-importe').value = '';
+            document.getElementById('saldo-invertido').value = '';
+            document.getElementById('saldo-valoracion').value = '';
+            document.getElementById('saldo-fecha').value = fechaHoyISO();
+            document.getElementById('saldo-form-titulo').innerText = 'Añadir saldo';
+            document.getElementById('btn-save-saldo').innerText = 'Guardar saldo';
+            document.getElementById('btn-cancel-saldo').classList.add('hidden');
+            actualizarFormSaldo();
+        }
+        function borrarSaldo(id) {
+            const idx = (db.saldos || []).findIndex(saldo => String(saldo.id) === String(id));
+            if (idx === -1) return;
+            const borrado = db.saldos[idx];
+            if (!confirm('¿Borrar el saldo "' + borrado.etiqueta + '"?')) return;
+            db.saldos.splice(idx, 1);
+            if (idEditandoSaldo === String(id)) cancelarEditSaldo();
+            if (save()) notificar('Saldo eliminado', () => {
+                if (!db.saldos.some(saldo => String(saldo.id) === String(borrado.id))) db.saldos.splice(Math.min(idx, db.saldos.length), 0, borrado);
+                if (save()) notificar('Saldo restaurado');
+            });
+            else { db.saldos.splice(idx, 0, borrado); renderSaldos(); }
+        }
+        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='saldos') renderSaldos(); if(t==='control') renderControl(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); } }
 
-     checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); setTipoMuro(leerUltimoTipo()); actualizarUI(); actualizarInfoCopiaAuto();
+     checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); cancelarEditSaldo(); setTipoMuro(leerUltimoTipo()); actualizarUI(); renderSaldos(); actualizarInfoCopiaAuto();
      if (avisoArranque) setTimeout(() => alert('⚠️ ' + avisoArranque), 600);
       const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda descargar tu Backup Total", null, 4000), 3000); }
     </script> <!-- 🔥 ESTA ES LA LÍNEA QUE FALTABA 🔥 -->
