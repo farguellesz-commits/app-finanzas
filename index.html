@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.42</title>
+    <title>FINANZAS V21.43</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.42</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.43</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -352,6 +352,14 @@
             <p id="grafico-patrimonio-total" class="text-center font-black text-xl text-slate-800 mb-3"></p>
             <div id="grafico-patrimonio-vacio" class="hidden text-center text-[12px] font-bold text-slate-500 dark:text-slate-400 py-8 px-2">Aún no has metido tus saldos en la pestaña Saldos. Cuando metas Bancos, Otros bancos y Fondos, aquí verás tu patrimonio por sitios, igual que en Saldos.</div>
             <div id="grafico-patrimonio-wrap" class="h-[260px]"><canvas id="chartPatrimonioSitios"></canvas></div>
+        </div>
+        <div class="card">
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-scale-balanced text-emerald-500 mr-1"></i> Ingresos, gastos e inversión, mes a mes</h3>
+            <p id="grafico-ingresos-gastos-periodo" class="text-[12px] text-center text-slate-500 dark:text-slate-400 font-bold"></p>
+            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mb-3">Gastos de consumo, sin inversión. La inversión es apartado y no resta en lo que sobra (ingresos − gastos).</p>
+            <div id="grafico-ingresos-gastos-vacio" class="hidden text-center text-[12px] font-bold text-slate-500 dark:text-slate-400 py-8">Sin datos en este periodo</div>
+            <div id="grafico-ingresos-gastos-wrap" class="h-[300px]"><canvas id="chartIngresosGastos"></canvas></div>
+            <div id="grafico-ingresos-gastos-totales" class="mt-3"></div>
         </div>
         <div class="card">
             <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-bullseye text-rose-500 mr-1"></i> Las 5 categorías donde más gastas</h3>
@@ -1203,7 +1211,7 @@
             if (obj <= 0) return '(sin objetivo)';
             return '(' + ((Number(real) || 0) / obj * 100).toFixed(0) + '%)';
         }
-        // === Gráficos (V21.42): misma regla de gasto y mismo patrimonio
+        // === Gráficos (V21.43): misma regla de gasto y mismo patrimonio
         // que Inicio, Control y Saldos. Gasto de consumo = gasto que no es
         // inversión (apartado, no gasto) ni aportación a una hucha
         // (huchaAccion 'suma'); el gasto en efectivo imputado al monedero
@@ -1302,6 +1310,52 @@
                 meses: meses.map(v => Math.round(v * 100) / 100),
                 hayDatos: hayDatosMes.some(Boolean),
                 ultimoMesConDatos: hayDatosMes.lastIndexOf(true)
+            };
+        }
+        // Ingresos, gastos de consumo e inversión apartado, mes a mes del
+        // año elegido. Lo que sobra = ingresos - gastos de consumo; la
+        // inversión no resta. Mes sin movimientos: hueco (null), sin
+        // barras inventadas ni línea a cero engañosa.
+        function ingresosGastosInversionGrafico(movs, periodo) {
+            const texto = String(periodo ?? '').trim();
+            const anual = texto.match(/^AÑO[-\s]?(\d{4})$/i);
+            const anio = anual ? anual[1] : texto.slice(0, 4);
+            const mesElegido = anual ? null : parseInt(texto.slice(5, 7), 10) - 1;
+            const ingresos = Array(12).fill(0), gastos = Array(12).fill(0), inversion = Array(12).fill(0);
+            const hayDatosMes = Array(12).fill(false);
+            (movs || []).forEach(m => {
+                if (!m || typeof m.fecha !== 'string' || m.fecha.slice(0, 4) !== anio) return;
+                const mes = parseInt(m.fecha.slice(5, 7), 10) - 1;
+                if (mes < 0 || mes > 11) return;
+                const valor = Number(m.valor) || 0;
+                if (m.tipo === 'Ingreso') ingresos[mes] += valor;
+                else if (m.tipo === 'Gasto' && esInversion(m)) inversion[mes] += valor;
+                else if (esGastoConsumoGrafico(m)) gastos[mes] += valor;
+                else return; // aportación a hucha: ni gasto ni inversión
+                hayDatosMes[mes] = true;
+            });
+            const redondea = v => Math.round(v * 100) / 100;
+            const conHuecos = lista => lista.map((v, i) => hayDatosMes[i] ? redondea(v) : null);
+            const sobra = ingresos.map((v, i) => hayDatosMes[i] ? redondea(v - gastos[i]) : null);
+            const totalesDe = indices => {
+                const ing = indices.reduce((suma, i) => suma + ingresos[i], 0);
+                const gas = indices.reduce((suma, i) => suma + gastos[i], 0);
+                const inv = indices.reduce((suma, i) => suma + inversion[i], 0);
+                return { ingresos: redondea(ing), gastos: redondea(gas), inversion: redondea(inv), sobra: redondea(ing - gas) };
+            };
+            return {
+                anio: anio,
+                mesElegido: (mesElegido !== null && mesElegido >= 0 && mesElegido <= 11) ? mesElegido : null,
+                ingresos: conHuecos(ingresos),
+                gastos: conHuecos(gastos),
+                inversion: conHuecos(inversion),
+                sobra: sobra,
+                hayDatosMes: hayDatosMes,
+                hayDatos: hayDatosMes.some(Boolean),
+                ultimoMesConDatos: hayDatosMes.lastIndexOf(true),
+                totalesAnio: totalesDe([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+                totalesMes: (mesElegido !== null && mesElegido >= 0 && mesElegido <= 11) ? totalesDe([mesElegido]) : null,
+                subtitulo: anual ? 'Año ' + anio : etiquetaPeriodoGrafico(texto) + ', dentro del año'
             };
         }
         // Mapa diario de un mes (AAAA-MM). hoyISO permite probar los días
@@ -2320,6 +2374,8 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 if (w) w.classList.toggle('hidden', vacio);
             };
             ponerSubtitulo('grafico-patrimonio-periodo', 'Hoy, según tus saldos');
+            const ingresosGastos = ingresosGastosInversionGrafico(db.movs, periodo);
+            ponerSubtitulo('grafico-ingresos-gastos-periodo', ingresosGastos.subtitulo);
             ponerSubtitulo('grafico-top5-periodo', etiquetaPeriodoGrafico(periodo));
             ponerSubtitulo('grafico-interanual-periodo', 'Año ' + anioVista + ' y ' + (parseInt(anioVista, 10) - 1));
 
@@ -2328,6 +2384,23 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const totalEl = document.getElementById('grafico-patrimonio-total');
             if (totalEl) totalEl.innerText = patrimonio.hayImportes ? 'Total: ' + formatoEuro(patrimonio.total) : '';
             mostrarVacio('grafico-patrimonio-vacio', 'grafico-patrimonio-wrap', !patrimonio.hayImportes);
+
+            mostrarVacio('grafico-ingresos-gastos-vacio', 'grafico-ingresos-gastos-wrap', !ingresosGastos.hayDatos);
+            const totalesIGEl = document.getElementById('grafico-ingresos-gastos-totales');
+            if (totalesIGEl) {
+                const totalesIG = ingresosGastos.mesElegido === null ? ingresosGastos.totalesAnio : ingresosGastos.totalesMes;
+                const tituloTotalesIG = ingresosGastos.mesElegido === null ? 'Totales del año ' + ingresosGastos.anio : 'Totales de ' + etiquetaPeriodoGrafico(periodo).toLowerCase();
+                const cajaTotalIG = (etiqueta, importe, clase) => '<div class="bg-slate-50 dark:bg-slate-800 rounded-xl p-2 text-center"><p class="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400">' + etiqueta + '</p><p class="text-[13px] font-black ' + clase + '">' + formatoEuro(importe) + '</p></div>';
+                totalesIGEl.innerHTML = ingresosGastos.hayDatos
+                    ? '<p class="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 text-center mb-2">' + tituloTotalesIG + '</p>'
+                      + '<div class="grid grid-cols-2 gap-2">'
+                      + cajaTotalIG('Ingresos', totalesIG.ingresos, 'text-emerald-600')
+                      + cajaTotalIG('Gastos', totalesIG.gastos, 'text-rose-600')
+                      + cajaTotalIG('Inversión apartado', totalesIG.inversion, 'text-purple-600')
+                      + cajaTotalIG('Lo que sobra', totalesIG.sobra, totalesIG.sobra >= 0 ? 'text-blue-600' : 'text-rose-600')
+                      + '</div>'
+                    : '';
+            }
 
             const top5 = topCategoriasGrafico(db.movs, periodo, 5);
             mostrarVacio('grafico-top5-vacio', 'grafico-top5-wrap', top5.categorias.length === 0);
@@ -2364,6 +2437,46 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                     }
                 });
             } else destruir('patrimonioSitios');
+
+            const ctxIngresosGastos = document.getElementById('chartIngresosGastos');
+            if (ctxIngresosGastos && ingresosGastos.hayDatos) {
+                destruir('ingresosGastos');
+                const labelsMesesIG = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                const mesResaltado = ingresosGastos.mesElegido;
+                const coloresBarra = (solido, atenuado) => labelsMesesIG.map((_, i) => (mesResaltado === null || i === mesResaltado) ? solido : atenuado);
+                const bordesBarra = (color) => labelsMesesIG.map((_, i) => i === mesResaltado ? color : 'transparent');
+                charts.ingresosGastos = new Chart(ctxIngresosGastos, {
+                    type: 'bar',
+                    data: {
+                        labels: labelsMesesIG,
+                        datasets: [
+                            { label: 'Ingresos', data: ingresosGastos.ingresos, backgroundColor: coloresBarra('#10b981', 'rgba(16, 185, 129, 0.25)'), borderColor: bordesBarra('#065f46'), borderWidth: 2, borderRadius: 3, order: 2 },
+                            { label: 'Gastos', data: ingresosGastos.gastos, backgroundColor: coloresBarra('#f43f5e', 'rgba(244, 63, 94, 0.25)'), borderColor: bordesBarra('#881337'), borderWidth: 2, borderRadius: 3, order: 2 },
+                            { label: 'Inversión apartado', data: ingresosGastos.inversion, backgroundColor: coloresBarra('#8b5cf6', 'rgba(139, 92, 246, 0.25)'), borderColor: bordesBarra('#4c1d95'), borderWidth: 2, borderRadius: 3, order: 2 },
+                            { type: 'line', label: 'Lo que sobra', data: ingresosGastos.sobra, borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2, tension: 0.2, spanGaps: false, pointRadius: labelsMesesIG.map((_, i) => i === mesResaltado ? 5 : 3), pointBackgroundColor: '#2563eb', order: 1 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                            tooltip: { callbacks: {
+                                label: (item) => item.dataset.label + ': ' + formatoEuro(item.parsed.y),
+                                footer: (items) => {
+                                    const sobraMes = ingresosGastos.sobra[items[0].dataIndex];
+                                    return sobraMes === null ? '' : 'Lo que sobra: ' + formatoEuro(sobraMes);
+                                }
+                            } },
+                            datalabels: { display: false }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { font: (ctx) => ({ size: 11, weight: ctx.index === mesResaltado ? 'bold' : 'normal' }), maxRotation: 0, autoSkip: false } },
+                            y: { ticks: { font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatoEjeEuro(v) } }
+                        }
+                    }
+                });
+            } else destruir('ingresosGastos');
 
             const ctxTop5 = document.getElementById('chartTop5');
             if (ctxTop5 && top5.categorias.length > 0) {
