@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.41</title>
+    <title>FINANZAS V21.42</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.41</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.42</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -346,22 +346,39 @@
     </div>
 
     <div id="graficos" class="tab-content p-4 max-w-2xl mx-auto space-y-4 pb-24">
-        <div class="card h-[380px] bg-gradient-to-b from-white to-slate-50">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-mountain text-emerald-500 mr-1"></i> Cómo crece tu patrimonio</h3>
-            <div class="h-[280px]"><canvas id="chartEverest"></canvas></div>
+        <div class="card bg-gradient-to-b from-white to-slate-50">
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-piggy-bank text-emerald-500 mr-1"></i> Tu patrimonio hoy, por sitios</h3>
+            <p id="grafico-patrimonio-periodo" class="text-[12px] text-center text-slate-500 dark:text-slate-400 font-bold mb-2">Hoy, según tus saldos</p>
+            <p id="grafico-patrimonio-total" class="text-center font-black text-xl text-slate-800 mb-3"></p>
+            <div id="grafico-patrimonio-vacio" class="hidden text-center text-[12px] font-bold text-slate-500 dark:text-slate-400 py-8 px-2">Aún no has metido tus saldos en la pestaña Saldos. Cuando metas Bancos, Otros bancos y Fondos, aquí verás tu patrimonio por sitios, igual que en Saldos.</div>
+            <div id="grafico-patrimonio-wrap" class="h-[260px]"><canvas id="chartPatrimonioSitios"></canvas></div>
         </div>
-        <div class="card h-[380px]">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-2 text-center tracking-widest"><i class="fas fa-bullseye text-rose-500 mr-1"></i> Las 5 categorías donde más gastas</h3>
-            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mb-4">(Sin contar los movimientos vinculados a huchas)</p>
-            <div class="h-[280px]"><canvas id="chartTop5"></canvas></div>
+        <div class="card">
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-bullseye text-rose-500 mr-1"></i> Las 5 categorías donde más gastas</h3>
+            <p id="grafico-top5-periodo" class="text-[12px] text-center text-slate-500 dark:text-slate-400 font-bold"></p>
+            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mb-4">Gasto de consumo: sin inversión ni aportaciones a huchas; el efectivo del monedero cuenta una vez.</p>
+            <div id="grafico-top5-vacio" class="hidden text-center text-[12px] font-bold text-slate-500 dark:text-slate-400 py-8">Sin datos en este periodo</div>
+            <div id="grafico-top5-wrap" class="h-[280px]"><canvas id="chartTop5"></canvas></div>
         </div>
-        <div class="card h-[350px]">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-4 text-center tracking-widest"><i class="fas fa-flag-checkered text-blue-500 mr-1"></i> Gasto mes a mes: este año y el anterior</h3>
-            <div class="h-[280px]"><canvas id="chartInteranual"></canvas></div>
+        <div class="card">
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-flag-checkered text-blue-500 mr-1"></i> Gasto mes a mes: este año y el anterior</h3>
+            <p id="grafico-interanual-periodo" class="text-[12px] text-center text-slate-500 dark:text-slate-400 font-bold mb-4"></p>
+            <div id="grafico-interanual-vacio" class="hidden text-center text-[12px] font-bold text-slate-500 dark:text-slate-400 py-8">Sin datos en este periodo</div>
+            <div id="grafico-interanual-wrap" class="h-[280px]"><canvas id="chartInteranual"></canvas></div>
         </div>
         <div class="card" id="heatmap-card">
-            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-3 text-center tracking-widest"><i class="fas fa-fire-alt text-rose-400 mr-1"></i> Gasto de cada día del mes</h3>
+            <h3 class="text-[12px] font-black text-slate-500 uppercase mb-1 text-center tracking-widest"><i class="fas fa-fire-alt text-rose-400 mr-1"></i> Gasto de cada día del mes</h3>
+            <p id="grafico-mapa-periodo" class="text-[12px] text-center text-slate-500 dark:text-slate-400 font-bold mb-3"></p>
             <div id="heatmap-grid" class="flex flex-wrap gap-1.5 justify-center"></div>
+            <p id="heatmap-detalle" class="text-center text-[13px] font-black text-slate-700 mt-3" aria-live="polite">Toca un día para ver su gasto.</p>
+            <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span class="inline-flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded bg-slate-100 border border-slate-200"></span> Sin gasto</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded bg-rose-300"></span> Poco</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded bg-rose-400"></span> Medio</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded bg-rose-600"></span> Mucho</span>
+                <span class="inline-flex items-center gap-1"><span class="inline-block w-3.5 h-3.5 rounded bg-slate-100 border border-dashed border-slate-300 opacity-50"></span> Aún no ha llegado</span>
+            </div>
+            <p class="text-[11px] text-center text-slate-500 dark:text-slate-400 mt-2">El color es comparado con el día de más gasto de este mes. Gasto de consumo, sin inversión ni aportaciones a huchas.</p>
         </div>
     </div>
 
@@ -1186,6 +1203,138 @@
             if (obj <= 0) return '(sin objetivo)';
             return '(' + ((Number(real) || 0) / obj * 100).toFixed(0) + '%)';
         }
+        // === Gráficos (V21.42): misma regla de gasto y mismo patrimonio
+        // que Inicio, Control y Saldos. Gasto de consumo = gasto que no es
+        // inversión (apartado, no gasto) ni aportación a una hucha
+        // (huchaAccion 'suma'); el gasto en efectivo imputado al monedero
+        // (huchaAccion 'resta' o gasto vinculado sin acción) cuenta una vez.
+        function esGastoConsumoGrafico(m) {
+            if (!m || m.tipo !== 'Gasto') return false;
+            if (esInversion(m)) return false;
+            if (m.huchaId && m.huchaAccion === 'suma') return false;
+            return true;
+        }
+        // Movimientos del periodo elegido (año o mes). La búsqueda y las
+        // píldoras de Inicio no filtran Gráficos: solo manda el periodo.
+        function movsPeriodoGrafico(movs, periodo) {
+            const texto = String(periodo ?? '').trim();
+            const anual = texto.match(/^AÑO[-\s]?(\d{4})$/i);
+            const prefijo = anual ? anual[1] : texto.slice(0, 7);
+            return (movs || []).filter(m => m && typeof m.fecha === 'string' && m.fecha.startsWith(prefijo));
+        }
+        function etiquetaPeriodoGrafico(periodo) {
+            const texto = String(periodo ?? '').trim();
+            const anual = texto.match(/^AÑO[-\s]?(\d{4})$/i);
+            if (anual) return 'Año ' + anual[1];
+            const nombre = nombreMes(texto);
+            return nombre ? nombre.charAt(0).toUpperCase() + nombre.slice(1) : texto;
+        }
+        function formatoEuroGrafico(valor) {
+            const n = Number(valor) || 0;
+            return n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+        }
+        // Ejes legibles: 161281 -> "161,3 mil €"; 1234 -> "1.234 €".
+        function formatoEjeEuro(valor) {
+            const n = Number(valor) || 0;
+            const abs = Math.abs(n);
+            if (abs >= 10000) return (n / 1000).toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil €';
+            return n.toLocaleString('es-ES', { maximumFractionDigits: 0 }) + ' €';
+        }
+        // Patrimonio por sitios, con las mismas cifras que Saldos
+        // (resumenSaldos: Fondos por valoración, Monedero automático).
+        function patrimonioPorSitiosGrafico(datos) {
+            const resumen = resumenSaldos(datos && datos.saldos, datos);
+            const lista = (datos && Array.isArray(datos.saldos)) ? datos.saldos.slice() : [];
+            if (lista.length > 0 && !lista.some(s => esSaldoMonederoAutomatico(s))) {
+                lista.push({ etiqueta: 'Monedero', esFondos: false, esMonederoAutomatico: true, saldo: 0, invertido: 0, valoracion: 0, fecha: '' });
+            }
+            const sitios = [];
+            let monederoContado = false;
+            lista.forEach(saldo => {
+                if (!saldo) return;
+                const esMonedero = !monederoContado && esSaldoMonederoAutomatico(saldo);
+                if (esMonedero) monederoContado = true;
+                const importe = esMonedero ? resumen.monederoAutomatico : valorSaldo(saldo);
+                sitios.push({
+                    etiqueta: saldo.etiqueta,
+                    importe: Math.round((Number(importe) || 0) * 100) / 100,
+                    pct: resumen.patrimonio !== 0 ? (importe / resumen.patrimonio) * 100 : 0,
+                    esFondos: !!saldo.esFondos,
+                    esMonederoAutomatico: esMonedero
+                });
+            });
+            return {
+                sitios: sitios,
+                total: Math.round(resumen.patrimonio * 100) / 100,
+                disponible: Math.round(resumen.disponible * 100) / 100,
+                hayImportes: resumen.hayImportes
+            };
+        }
+        function topCategoriasGrafico(movs, periodo, limite) {
+            const delPeriodo = movsPeriodoGrafico(movs, periodo).filter(esGastoConsumoGrafico);
+            const sumas = {};
+            delPeriodo.forEach(m => {
+                const clave = Object.keys(sumas).find(k => claveNombre(k) === claveNombre(m.cat)) || m.cat;
+                sumas[clave] = (sumas[clave] || 0) + (Number(m.valor) || 0);
+            });
+            const total = Object.values(sumas).reduce((s, v) => s + v, 0);
+            const categorias = Object.keys(sumas)
+                .sort((a, b) => sumas[b] - sumas[a])
+                .slice(0, limite || 5)
+                .map(c => ({
+                    categoria: c,
+                    importe: Math.round(sumas[c] * 100) / 100,
+                    pct: total > 0 ? (sumas[c] / total) * 100 : 0
+                }));
+            return { categorias: categorias, total: Math.round(total * 100) / 100 };
+        }
+        function gastoMensualGrafico(movs, anio) {
+            const meses = Array(12).fill(0);
+            const hayDatosMes = Array(12).fill(false);
+            (movs || []).filter(esGastoConsumoGrafico).forEach(m => {
+                if (!m.fecha || m.fecha.slice(0, 4) !== String(anio)) return;
+                const mes = parseInt(m.fecha.slice(5, 7), 10) - 1;
+                if (mes < 0 || mes > 11) return;
+                meses[mes] += Number(m.valor) || 0;
+                hayDatosMes[mes] = true;
+            });
+            return {
+                meses: meses.map(v => Math.round(v * 100) / 100),
+                hayDatos: hayDatosMes.some(Boolean),
+                ultimoMesConDatos: hayDatosMes.lastIndexOf(true)
+            };
+        }
+        // Mapa diario de un mes (AAAA-MM). hoyISO permite probar los días
+        // futuros sin depender del reloj.
+        function gastoDiarioGrafico(movs, periodoMes, hoyISO) {
+            const texto = String(periodoMes ?? '').trim();
+            const anio = Number(texto.slice(0, 4)), mes = Number(texto.slice(5, 7));
+            const diasEnMes = new Date(anio, mes, 0).getDate();
+            const porDia = {};
+            movsPeriodoGrafico(movs, texto).filter(esGastoConsumoGrafico).forEach(m => {
+                const dia = parseInt(m.fecha.slice(8, 10), 10);
+                porDia[dia] = (porDia[dia] || 0) + (Number(m.valor) || 0);
+            });
+            const maximo = Math.max(0, ...Object.values(porDia));
+            const dias = [];
+            for (let dia = 1; dia <= diasEnMes; dia++) {
+                const fecha = texto + '-' + String(dia).padStart(2, '0');
+                const importe = Math.round((porDia[dia] || 0) * 100) / 100;
+                dias.push({
+                    dia: dia, fecha: fecha, importe: importe,
+                    futuro: !!hoyISO && fecha > hoyISO,
+                    intensidad: maximo > 0 ? importe / maximo : 0
+                });
+            }
+            return { dias: dias, maximo: Math.round(maximo * 100) / 100, total: Math.round(dias.reduce((s, d) => s + d.importe, 0) * 100) / 100 };
+        }
+        function textoDiaMapaGrafico(d) {
+            if (!d) return '';
+            const etiqueta = fechaLegible(d.fecha).replace(/ \d{4}$/, '');
+            if (d.futuro) return etiqueta + ': aún no ha llegado';
+            if (!d.importe) return etiqueta + ': sin gasto';
+            return etiqueta + ': ' + formatoEuroGrafico(d.importe);
+        }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
         const BACKUP_AUTO_KEY = 'FINANZAS_BACKUP_AUTO_V1';
@@ -1798,7 +1947,10 @@ function importarDatosExcel(e) {
                 </div>`;
             }).join(''); 
             
-            renderCharts(iF, iE, iV, gF, gE, gV, movs); renderHeatmap(movs);
+            // Gráficos solo se dibuja si su pestaña está visible (al entrar
+            // en ella, showTab llama a actualizarUI y se dibuja entonces).
+            const tabGraficos = document.getElementById('graficos');
+            if (tabGraficos && tabGraficos.classList.contains('active')) { renderCharts(); renderHeatmap(); }
         }
 
         function renderFijosTimeline(currentMovs) {
@@ -1816,17 +1968,35 @@ function importarDatosExcel(e) {
             }); list.innerHTML = html;
         }
 
-        function renderHeatmap(movs) {
+        function renderHeatmap() {
             const grid = document.getElementById('heatmap-grid'); const card = document.getElementById('heatmap-card');
-            if(!grid) return; if(mesSeleccionado.startsWith('AÑO')) { card.classList.add('hidden'); return; } card.classList.remove('hidden');
-            const [year, month] = mesSeleccionado.split('-'); const daysInMonth = new Date(year, month, 0).getDate(); const dailySpend = {};
-            movs.filter(m => m.tipo === 'Gasto').forEach(m => { const day = parseInt(m.fecha.slice(8,10)); dailySpend[day] = (dailySpend[day] || 0) + m.valor; });
-            let maxSpend = Math.max(...Object.values(dailySpend), 1); let html = '';
-            for(let i=1; i<=daysInMonth; i++) {
-                const spend = dailySpend[i] || 0; let bg = 'bg-slate-100'; let textColor = 'text-slate-500 dark:text-slate-400';
-                if(spend > 0) { textColor = 'text-white'; const intensity = spend / maxSpend; if(intensity > 0.6) bg = 'bg-rose-600'; else if(intensity > 0.3) bg = 'bg-rose-400'; else bg = 'bg-rose-300'; }
-                html += `<div class="w-8 h-8 rounded flex items-center justify-center text-[12px] font-bold ${bg} ${textColor}" title="Día ${i}: ${spend.toFixed(2)}€">${i}</div>`;
-            } grid.innerHTML = html;
+            if(!grid || !card) return;
+            if(mesSeleccionado.startsWith('AÑO')) { card.classList.add('hidden'); return; }
+            card.classList.remove('hidden');
+            const subtitulo = document.getElementById('grafico-mapa-periodo');
+            if (subtitulo) subtitulo.innerText = etiquetaPeriodoGrafico(mesSeleccionado);
+            const detalle = document.getElementById('heatmap-detalle');
+            if (detalle) detalle.innerText = 'Toca un día para ver su gasto.';
+            const mapa = gastoDiarioGrafico(db.movs, mesSeleccionado, fechaHoyISO());
+            grid.innerHTML = mapa.dias.map(d => {
+                let bg = 'bg-slate-100'; let textColor = 'text-slate-500 dark:text-slate-400'; let extra = '';
+                if (d.futuro) { extra = ' opacity-50 border border-dashed border-slate-300'; }
+                else if (d.importe > 0) {
+                    textColor = 'text-white';
+                    if (d.intensidad > 0.6) bg = 'bg-rose-600';
+                    else if (d.intensidad > 0.3) bg = 'bg-rose-400';
+                    else bg = 'bg-rose-300';
+                }
+                const texto = textoDiaMapaGrafico(d);
+                return `<button type="button" class="w-9 h-9 rounded flex items-center justify-center text-[12px] font-bold ${bg} ${textColor}${extra}" title="${escapeHtml(texto)}" aria-label="${escapeHtml(texto)}" onclick="mostrarDiaMapa('${d.fecha}')">${d.dia}</button>`;
+            }).join('');
+        }
+        function mostrarDiaMapa(fecha) {
+            const detalle = document.getElementById('heatmap-detalle');
+            if (!detalle) return;
+            const mapa = gastoDiarioGrafico(db.movs, String(fecha).slice(0, 7), fechaHoyISO());
+            const dia = mapa.dias.find(d => d.fecha === fecha);
+            detalle.innerText = dia ? textoDiaMapaGrafico(dia) : '';
         }
 
         function toggleAccordion(element) { const content = element.nextElementSibling; const icon = element.querySelector('.rotate-icon'); if (content.style.maxHeight && content.style.maxHeight !== '0px') { content.style.maxHeight = '0px'; if(icon) icon.classList.remove('open'); } else { content.style.maxHeight = "5000px"; if(icon) icon.classList.add('open'); } }
@@ -2137,184 +2307,108 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
         }
         function borrarCfg(id) { if(confirm("¿Borrar presupuesto?")) { db.config=db.config.filter(c=>String(c.id)!==String(id)); save(); } }
 
-        function renderCharts(iF, iE, iV, gF, gE, gV, movsData) { 
+        // Gráficos: solo manda el periodo elegido (año/mes). La búsqueda
+        // y las píldoras de Inicio no los filtran.
+        function renderCharts() {
+            const periodo = mesSeleccionado;
+            const esAnual = periodo.startsWith('AÑO');
+            const anioVista = esAnual ? periodo.split('-')[1] : periodo.split('-')[0];
+            const ponerSubtitulo = (id, texto) => { const el = document.getElementById(id); if (el) el.innerText = texto; };
+            const mostrarVacio = (idVacio, idWrap, vacio) => {
+                const v = document.getElementById(idVacio), w = document.getElementById(idWrap);
+                if (v) v.classList.toggle('hidden', !vacio);
+                if (w) w.classList.toggle('hidden', vacio);
+            };
+            ponerSubtitulo('grafico-patrimonio-periodo', 'Hoy, según tus saldos');
+            ponerSubtitulo('grafico-top5-periodo', etiquetaPeriodoGrafico(periodo));
+            ponerSubtitulo('grafico-interanual-periodo', 'Año ' + anioVista + ' y ' + (parseInt(anioVista, 10) - 1));
+
+            // Patrimonio por sitios: mismas cifras que la pestaña Saldos.
+            const patrimonio = patrimonioPorSitiosGrafico(db);
+            const totalEl = document.getElementById('grafico-patrimonio-total');
+            if (totalEl) totalEl.innerText = patrimonio.hayImportes ? 'Total: ' + formatoEuro(patrimonio.total) : '';
+            mostrarVacio('grafico-patrimonio-vacio', 'grafico-patrimonio-wrap', !patrimonio.hayImportes);
+
+            const top5 = topCategoriasGrafico(db.movs, periodo, 5);
+            mostrarVacio('grafico-top5-vacio', 'grafico-top5-wrap', top5.categorias.length === 0);
+
+            const actual = gastoMensualGrafico(db.movs, anioVista);
+            const anterior = gastoMensualGrafico(db.movs, String(parseInt(anioVista, 10) - 1));
+            mostrarVacio('grafico-interanual-vacio', 'grafico-interanual-wrap', !actual.hayDatos && !anterior.hayDatos);
+
             if (typeof Chart === 'undefined') return; // Sin conexión la primera vez: el resto de la app sigue funcionando.
             const cg = coloresGraficos(); Chart.defaults.color = cg.texto; Chart.defaults.borderColor = cg.rejilla;
-            const ctxApilado = document.getElementById('chartApilado'); 
-            if(ctxApilado) { 
-                if(charts.apilado) charts.apilado.destroy(); 
-                charts.apilado = new Chart(ctxApilado, { 
-                    type:'bar', data:{ labels:['INGRESOS','GASTOS'], datasets:[ { label:'Fijo', data:[iF, gF], backgroundColor:['#3730a3','#be123c'], stack:'S0' }, { label:'Variable', data:[iV, gV], backgroundColor:['#10b981','#f97316'], stack:'S0' }, { label:'Extra', data:[iE, gE], backgroundColor:['#2dd4bf','#fbbf24'], stack:'S0', borderRadius:4 } ] }, 
-                    options:{ responsive:true, maintainAspectRatio:false, interaction: { mode: 'index', intersect: false }, plugins:{ legend:{display:true, position:'bottom', labels: {boxWidth:10, font:{size:9}}}, tooltip: { enabled: true }, datalabels:{ color:'#fff', font:{size:9, weight:'bold'}, formatter:(v)=>v>0?Math.round(v)+'€':'' } } } 
-                }); 
-            } 
+            const destruir = (clave) => { if (charts[clave]) { charts[clave].destroy(); charts[clave] = null; } };
 
-            const ctxTop5 = document.getElementById('chartTop5'); 
-            if(ctxTop5) {
-                const catSums = {};
-                movsData.filter(m => {
-                    if(m.tipo !== 'Gasto') return false;
-                    if(m.huchaId && m.huchaAccion !== 'resta') return false; 
-                    return true;
-                }).forEach(m => { const claveCat = Object.keys(catSums).find(k => claveNombre(k) === claveNombre(m.cat)) || m.cat; catSums[claveCat] = (catSums[claveCat]||0)+m.valor; });
-                
-                const sortedCats = Object.keys(catSums).sort((a,b) => catSums[b] - catSums[a]).slice(0, 5);
-                const top5Values = sortedCats.map(c => catSums[c]);
+            const ctxPatrimonio = document.getElementById('chartPatrimonioSitios');
+            if (ctxPatrimonio && patrimonio.hayImportes) {
+                destruir('patrimonioSitios');
+                const colores = ['#3b82f6', '#38bdf8', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#64748b'];
+                charts.patrimonioSitios = new Chart(ctxPatrimonio, {
+                    type: 'bar',
+                    data: {
+                        labels: patrimonio.sitios.map(sitio => sitio.etiqueta),
+                        datasets: [{ label: 'Patrimonio', data: patrimonio.sitios.map(sitio => sitio.importe), backgroundColor: patrimonio.sitios.map((sitio, i) => colores[i % colores.length]), borderRadius: 4 }]
+                    },
+                    options: {
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (item) => formatoEuro(patrimonio.sitios[item.dataIndex].importe) + ' (' + patrimonio.sitios[item.dataIndex].pct.toFixed(1).replace('.', ',') + '%)' } },
+                            datalabels: { color: cg.texto, anchor: 'end', align: 'end', clamp: true, font: { size: 11, weight: 'bold' }, formatter: (v, ctx) => formatoEjeEuro(v) + ' · ' + patrimonio.sitios[ctx.dataIndex].pct.toFixed(0) + '%' }
+                        },
+                        scales: {
+                            x: { ticks: { font: { size: 11 }, maxTicksLimit: 4, callback: (v) => formatoEjeEuro(v) } },
+                            y: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold' } } }
+                        }
+                    }
+                });
+            } else destruir('patrimonioSitios');
 
-                if(charts.top5) charts.top5.destroy();
+            const ctxTop5 = document.getElementById('chartTop5');
+            if (ctxTop5 && top5.categorias.length > 0) {
+                destruir('top5');
                 charts.top5 = new Chart(ctxTop5, {
                     type: 'bar',
-                    data: { labels: sortedCats, datasets: [{ label: 'Gasto', data: top5Values, backgroundColor: ['#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6'], borderRadius: 4 }] },
-                    options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false}, tooltip: {enabled: true}, datalabels: {color: cg.etiquetaTop5, anchor: 'end', align: 'start', formatter: (v) => v.toFixed(0)+'€', font: {size: 11, weight: 'bold'} } }, scales: { x: {display: false}, y: {grid: {display: false}, ticks: {font: {size: 11, weight: 'bold'}}} } }
-                });
-            }
-const ctxEverest = document.getElementById('chartEverest');
-        if (ctxEverest) {
-            const anioVista = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.split('-')[1] : mesSeleccionado.split('-')[0];
-            const esInv = (m) => m.tipo === 'Gasto' && esInversion(m);
-
-            // 1. Arrastre inicial desde años ANTERIORES al año seleccionado (Liquidez vs. Capital Invertido)
-            let runningLiquidez = 0;
-            let runningInversion = 0;
-
-            db.movs
-                .filter(m => m.fecha && m.fecha.slice(0, 4) < anioVista)
-                .forEach(m => {
-                    const val = parseFloat(m.valor || 0);
-                    if (m.tipo === 'Ingreso') {
-                        runningLiquidez += val;
-                    } else if (m.tipo === 'Gasto') {
-                        runningLiquidez -= val;
-                        if (esInv(m)) runningInversion += val;
+                    data: { labels: top5.categorias.map(c => c.categoria), datasets: [{ label: 'Gasto', data: top5.categorias.map(c => c.importe), backgroundColor: ['#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6'], borderRadius: 4 }] },
+                    options: {
+                        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (item) => formatoEuro(top5.categorias[item.dataIndex].importe) + ' (' + top5.categorias[item.dataIndex].pct.toFixed(1).replace('.', ',') + '% del gasto)' } },
+                            datalabels: { color: cg.etiquetaTop5, anchor: 'end', align: 'start', font: { size: 11, weight: 'bold' }, formatter: (v, ctx) => formatoEjeEuro(v) + ' · ' + top5.categorias[ctx.dataIndex].pct.toFixed(0) + '%' }
+                        },
+                        scales: { x: { display: false }, y: { grid: { display: false }, ticks: { font: { size: 11, weight: 'bold' } } } }
                     }
                 });
+            } else destruir('top5');
 
-            // 2. Evolución mes a mes dentro del año seleccionado
-            const mesesAnio = [...new Set(db.movs.filter(m => m.fecha && m.fecha.startsWith(anioVista)).map(m => m.fecha.slice(0, 7)))].sort();
-            const labelsEverest = [];
-            const dataLiquidez = [];
-            const dataInversion = [];
-
-            mesesAnio.forEach(mes => {
-                db.movs.filter(m => m.fecha && m.fecha.startsWith(mes)).forEach(m => {
-                    const val = parseFloat(m.valor || 0);
-                    if (m.tipo === 'Ingreso') {
-                        runningLiquidez += val;
-                    } else if (m.tipo === 'Gasto') {
-                        runningLiquidez -= val;
-                        if (esInv(m)) runningInversion += val;
-                    }
-                });
-                labelsEverest.push(mesCortoAnio(mes));
-                dataLiquidez.push(runningLiquidez);
-                dataInversion.push(runningInversion);
-            });
-
-            if (charts.everest) charts.everest.destroy();
-            charts.everest = new Chart(ctxEverest, {
-                type: 'line',
-                data: {
-                    labels: labelsEverest,
-                    datasets: [
-                        {
-                            label: 'Disponible',
-                            data: dataLiquidez,
-                            borderColor: '#10b981',
-                            backgroundColor: 'rgba(16, 185, 129, 0.25)',
-                            fill: true,
-                            tension: 0.4
+            const ctxInteranual = document.getElementById('chartInteranual');
+            if (ctxInteranual && (actual.hayDatos || anterior.hayDatos)) {
+                destruir('interanual');
+                const labelsMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                // Sin caída artificial a 0 en meses futuros aún sin datos.
+                const dataActual = actual.meses.map((v, i) => i <= actual.ultimoMesConDatos ? v : null);
+                const datasets = [{ label: 'Gasto ' + anioVista, data: dataActual, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.3, spanGaps: false }];
+                if (anterior.hayDatos) datasets.push({ label: 'Gasto ' + (parseInt(anioVista, 10) - 1), data: anterior.meses, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3 });
+                charts.interanual = new Chart(ctxInteranual, {
+                    type: 'line',
+                    data: { labels: labelsMeses, datasets: datasets },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                            tooltip: { callbacks: { label: (item) => item.dataset.label + ': ' + formatoEuro(item.parsed.y) } },
+                            datalabels: { display: false }
                         },
-                        {
-                            label: 'Invertido',
-                            data: dataInversion,
-                            borderColor: '#6366f1',
-                            backgroundColor: 'rgba(99, 102, 241, 0.25)',
-                            fill: true,
-                            tension: 0.4
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { display: true, position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
-                        tooltip: {
-                            enabled: true,
-                            callbacks: {
-                                footer: function(items) {
-                                    const total = items.reduce((s, it) => s + (it.parsed.y || 0), 0);
-                                    return 'Patrimonio: ' + total.toFixed(2) + '€';
-                                }
-                            }
-                        },
-                        datalabels: { display: false }
-                    },
-                    scales: {
-                        x: { ticks: { font: { size: 11 }, maxTicksLimit: 6 } },
-                        y: {
-                            stacked: true,
-                            ticks: { font: { size: 11 }, callback: function(value) { return value + '€'; } }
+                        scales: {
+                            x: { ticks: { font: { size: 11 }, maxTicksLimit: 6 } },
+                            y: { ticks: { font: { size: 11 }, maxTicksLimit: 5, callback: (v) => formatoEjeEuro(v) } }
                         }
                     }
-                }
-            });
+                });
+            } else destruir('interanual');
         }
-
-        const ctxInteranual = document.getElementById('chartInteranual');
-        if (ctxInteranual) {
-            const currYear = mesSeleccionado.startsWith('AÑO') ? mesSeleccionado.slice(4, 8) : mesSeleccionado.slice(0, 4);
-            const prevYear = (parseInt(currYear) - 1).toString();
-            const labelsMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-            const esInv = (m) => m.tipo === 'Gasto' && esInversion(m);
-
-            const rawCurr = Array(12).fill(0);
-            const hasCurr = Array(12).fill(false);
-            const dataPrev = Array(12).fill(0);
-
-            db.movs.filter(m => m.tipo === 'Gasto' && !esInv(m)).forEach(m => {
-                const y = m.fecha.slice(0, 4);
-                const mo = parseInt(m.fecha.slice(5, 7)) - 1;
-                if (y === currYear) {
-                    rawCurr[mo] += parseFloat(m.valor || 0);
-                    hasCurr[mo] = true;
-                }
-                if (y === prevYear) {
-                    dataPrev[mo] += parseFloat(m.valor || 0);
-                }
-            });
-
-            // Evitamos caída artificial a 0€ en meses futuros aún sin datos del año en curso
-            const ultimoMesConDatos = hasCurr.lastIndexOf(true);
-            const dataCurr = rawCurr.map((val, idx) => idx <= ultimoMesConDatos ? val : null);
-
-            if (charts.interanual) charts.interanual.destroy();
-            charts.interanual = new Chart(ctxInteranual, {
-                type: 'line',
-                data: {
-                    labels: labelsMeses,
-                    datasets: [
-                        { label: `Gasto ${currYear}`, data: dataCurr, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.3, spanGaps: false },
-                        { label: `Gasto ${prevYear}`, data: dataPrev, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3 }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
-                        tooltip: { enabled: true },
-                        datalabels: { display: false }
-                    },
-                    scales: {
-                        y: { ticks: { font: { size: 11 }, callback: function(value) { return value + '€'; } } }
-                    }
-                }
-            });
-        }
-    }
 // --- INICIO NUEVO MODULO CONTROL POR CONCEPTOS ---
         function renderControl() {
             try {
