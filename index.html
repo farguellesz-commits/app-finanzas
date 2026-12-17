@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.40</title>
+    <title>FINANZAS V21.41</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.40</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.41</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -394,7 +394,7 @@
         </div>
 
         <div id="saldos-iniciales" class="hidden card border-l-4 border-blue-500 shadow-lg text-center">
-            <p class="text-[12px] font-bold text-slate-600 mb-3">Todavía no tienes saldos. Crea tus cuatro etiquetas y rellena cada importe cuando quieras: hasta que metas algún importe, tu patrimonio seguirá calculándose como hasta ahora.</p>
+            <p class="text-[12px] font-bold text-slate-600 mb-3">Todavía no tienes saldos. Crea tus cuatro etiquetas y rellena Bancos, Otros bancos y Fondos cuando quieras; el Monedero se rellenará solo desde tus huchas monedero. Hasta que metas algún importe, tu patrimonio seguirá calculándose como hasta ahora.</p>
             <button type="button" onclick="crearSaldosIniciales()" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700">Crear mis 4 saldos</button>
         </div>
 
@@ -991,11 +991,12 @@
             { etiqueta: 'Bancos (Corriente)', esFondos: false },
             { etiqueta: 'Otros bancos', esFondos: false },
             { etiqueta: 'Fondos', esFondos: true },
-            { etiqueta: 'Monedero', esFondos: false }
+            { etiqueta: 'Monedero', esFondos: false, esMonederoAutomatico: true }
         ];
         function saldosIniciales() {
             return ETIQUETAS_SALDOS_INICIALES.map(e => ({
                 id: nuevoId(), etiqueta: e.etiqueta, esFondos: e.esFondos,
+                esMonederoAutomatico: !!e.esMonederoAutomatico,
                 saldo: 0, invertido: 0, valoracion: 0, fecha: ''
             }));
         }
@@ -1015,6 +1016,7 @@
             const fecha = aTexto(raw.fecha).trim();
             return {
                 id: idUnico(raw.id, idsUsados || new Set()), etiqueta: etiqueta, esFondos: esFondos,
+                esMonederoAutomatico: !esFondos && aBooleano(raw.esMonederoAutomatico),
                 saldo: esFondos ? 0 : saldo,
                 invertido: esFondos ? invertido : 0,
                 valoracion: esFondos ? valoracion : 0,
@@ -1025,11 +1027,76 @@
             if (!saldo) return 0;
             return saldo.esFondos ? (Number(saldo.valoracion) || 0) : (Number(saldo.saldo) || 0);
         }
-        function resumenSaldos(saldos) {
+        // Monedero automático (confirmado por Fernando, 2026-12-17): el
+        // Monedero de Saldos es la suma de los saldos de sus huchas
+        // MONEDERO, sin teclearlo a mano. La pantalla Huchas no cambia:
+        // sigue viendo fondo, gastado y saldo por hucha.
+        // Saldo de una hucha monedero, con el mismo cálculo que usa
+        // renderHuchas: fondo = meta + aportado (movimientos con
+        // huchaAccion 'suma' o ingresos vinculados); gastado = movimientos
+        // con huchaAccion 'resta' o gastos vinculados; saldo = fondo -
+        // gastado. Además, los movimientos en EFECTIVO sin vincular a
+        // ninguna hucha monedero se atribuyen a la hucha monedero
+        // principal (la primera cuyo nombre habla de efectivo/cartera).
+        function esSaldoMonederoAutomatico(saldo) {
+            if (!saldo || saldo.esFondos) return false;
+            return !!saldo.esMonederoAutomatico || textoNorm(saldo.etiqueta) === 'MONEDERO';
+        }
+        function saldoHuchaMonedero(hucha, datos) {
+            const todas = (datos && Array.isArray(datos.huchas)) ? datos.huchas : [];
+            const movs = (datos && Array.isArray(datos.movs)) ? datos.movs : [];
+            const principal = todas.find(x => x.tipo === 'MONEDERO' && /EFECT|CART|MET[AÁ]L|BILLETERA|CAJA/i.test(x.nombre || ''));
+            const principalId = principal ? principal.id : null;
+            const idsMonederos = todas.filter(x => x.tipo === 'MONEDERO').map(x => x.id);
+            let aportado = 0, gastado = 0;
+            movs.forEach(m => {
+                if (!m) return;
+                const vinculado = m.huchaId == hucha.id;
+                const efectivoSinVincular = hucha.id === principalId && m.pago === 'EFECTIVO' &&
+                    (!m.huchaId || !idsMonederos.some(id => id == m.huchaId));
+                if (!vinculado && !efectivoSinVincular) return;
+                let esResta = (m.tipo === 'Gasto');
+                if (vinculado) {
+                    if (m.huchaAccion === 'suma') esResta = false;
+                    else if (m.huchaAccion === 'resta') esResta = true;
+                }
+                if (esResta) gastado += Number(m.valor) || 0;
+                else aportado += Number(m.valor) || 0;
+            });
+            const fondo = (Number(hucha.meta) || 0) + aportado;
+            return { fondo: fondo, gastado: gastado, saldo: Math.round((fondo - gastado) * 100) / 100 };
+        }
+        function totalMonederoAutomatico(datos) {
+            const huchas = ((datos && Array.isArray(datos.huchas)) ? datos.huchas : [])
+                .filter(h => h && h.tipo === 'MONEDERO');
+            const total = huchas.reduce((suma, h) => suma + saldoHuchaMonedero(h, datos).saldo, 0);
+            return { total: Math.round(total * 100) / 100, cantidad: huchas.length };
+        }
+        // resumenSaldos(saldos, datos): si datos trae las huchas, el primer
+        // saldo Monedero cuenta por el importe automático de las huchas y
+        // su importe manual anterior se ignora en los totales (no se borra
+        // de la db, solo deja de contar, para no contarlo dos veces). Si
+        // hay saldos pero falta la tarjeta Monedero, el automático se suma
+        // igual. Sin datos de huchas se mantiene el comportamiento
+        // anterior. hayImportes solo mira los saldos metidos a mano
+        // (Bancos, Otros bancos, Fondos y cualquier otro): el monedero
+        // automático solo no activa la suma de saldos, para que el
+        // patrimonio no parezca ser solo el efectivo antes de meterlos.
+        function resumenSaldos(saldos, datos) {
             const lista = Array.isArray(saldos) ? saldos : [];
+            const conHuchas = !!(datos && Array.isArray(datos.huchas));
+            const monedero = conHuchas ? totalMonederoAutomatico(datos) : { total: 0, cantidad: 0 };
             let patrimonio = 0, disponible = 0, fondosInvertido = 0, fondosValoracion = 0, hayImportes = false;
+            let monederoContado = false, monederoManualIgnorado = 0;
             lista.forEach(saldo => {
                 if (!saldo) return;
+                if (conHuchas && !monederoContado && esSaldoMonederoAutomatico(saldo)) {
+                    monederoContado = true;
+                    monederoManualIgnorado = Number(saldo.saldo) || 0;
+                    patrimonio += monedero.total;
+                    disponible += monedero.total;
+                    return;
+                }
                 patrimonio += valorSaldo(saldo);
                 if (saldo.esFondos) {
                     fondosInvertido += Number(saldo.invertido) || 0;
@@ -1040,10 +1107,19 @@
                     if ((Number(saldo.saldo) || 0) !== 0) hayImportes = true;
                 }
             });
+            if (conHuchas && lista.length > 0 && !monederoContado) {
+                monederoContado = true;
+                patrimonio += monedero.total;
+                disponible += monedero.total;
+            }
             return {
                 cantidad: lista.length, patrimonio: patrimonio, disponible: disponible,
                 fondosInvertido: fondosInvertido, fondosValoracion: fondosValoracion,
-                hayImportes: hayImportes
+                hayImportes: hayImportes,
+                monederoAutomatico: monedero.total,
+                cantidadHuchasMonedero: monedero.cantidad,
+                monederoContado: monederoContado,
+                monederoManualIgnorado: monederoManualIgnorado
             };
         }
         function evolucionFondos(saldo) {
@@ -1055,7 +1131,7 @@
         // Patrimonio: suma de saldos si ya ha metido algún importe; si no, la
         // fórmula anterior (ingresos - gastos + inversión) para no ver un cero.
         function patrimonioActual(datos, movsHistorial) {
-            const resumen = resumenSaldos(datos && datos.saldos);
+            const resumen = resumenSaldos(datos && datos.saldos, datos);
             if (resumen.hayImportes) return { valor: resumen.patrimonio, desdeSaldos: true, resumen: resumen };
             return { valor: calcularTotales(movsHistorial || []).patrimonio, desdeSaldos: false, resumen: resumen };
         }
@@ -1064,6 +1140,7 @@
             const etiqueta = textoLimpio(datos.etiqueta);
             if (!etiqueta) return { ok: false, campo: 'saldo-etiqueta', mensaje: 'Falta la etiqueta del saldo. Escribe por ejemplo Bancos (Corriente).' };
             const esFondos = !!datos.esFondos;
+            if (!esFondos && textoNorm(etiqueta) === 'MONEDERO') return { ok: false, campo: 'saldo-etiqueta', mensaje: 'El Monedero se rellena solo desde tus huchas monedero; no hace falta añadirlo a mano.' };
             const fecha = aTexto(datos.fecha).trim();
             if (!fecha) return { ok: false, campo: 'saldo-fecha', mensaje: esFondos ? 'Falta la fecha de la última valoración.' : 'Falta la fecha de actualización del saldo.' };
             if (!esFechaISOValida(fecha)) return { ok: false, campo: 'saldo-fecha', mensaje: 'Esa fecha no es válida. Revisa el día, el mes y el año.' };
@@ -1073,11 +1150,11 @@
                 const valoracion = importeSaldo(datos.valoracion);
                 if (!Number.isFinite(valoracion)) return { ok: false, campo: 'saldo-valoracion', mensaje: 'Falta la valoración actual de Fondos o no se entiende. Escríbela por ejemplo 10.250,00.' };
                 if (invertido < 0 || valoracion < 0) return { ok: false, campo: invertido < 0 ? 'saldo-invertido' : 'saldo-valoracion', mensaje: 'En Fondos, lo invertido y la valoración no pueden ser negativos.' };
-                return { ok: true, saldo: { etiqueta: etiqueta, esFondos: true, saldo: 0, invertido: invertido, valoracion: valoracion, fecha: fecha } };
+                return { ok: true, saldo: { etiqueta: etiqueta, esFondos: true, esMonederoAutomatico: false, saldo: 0, invertido: invertido, valoracion: valoracion, fecha: fecha } };
             }
             const saldo = importeSaldo(datos.saldo);
             if (!Number.isFinite(saldo)) return { ok: false, campo: 'saldo-importe', mensaje: 'Falta el saldo o no se entiende. Escríbelo por ejemplo 1.234,56.' };
-            return { ok: true, saldo: { etiqueta: etiqueta, esFondos: false, saldo: saldo, invertido: 0, valoracion: 0, fecha: fecha } };
+            return { ok: true, saldo: { etiqueta: etiqueta, esFondos: false, esMonederoAutomatico: false, saldo: saldo, invertido: 0, valoracion: 0, fecha: fecha } };
         }
         // Indicadores de Control con las definiciones de Fernando. Ejemplo:
         // ingresos 2.000, gastos 1.200, inversión 300 -> Apartado 15% y
@@ -1089,7 +1166,7 @@
             const gastos = Number(datos.gastos) || 0; // sin inversión
             const inversion = Number(datos.inversion) || 0;
             const fijos = Number(datos.fijos) || 0;
-            const resumen = resumenSaldos(datos.saldos);
+            const resumen = resumenSaldos(datos.saldos, datos);
             const usaSaldos = resumen.hayImportes;
             const baseColchon = usaSaldos ? resumen.disponible : (Number(datos.liquidez) || 0);
             const media = Number(datos.mediaGastoMensual) || 0;
@@ -2277,7 +2354,7 @@ const ctxEverest = document.getElementById('chartEverest');
                 const mediaGastoMensual = mesesConGasto.length > 0 ? (baseGastoRunway / mesesConGasto.length) : 0;
                 const indicadores = indicadoresControl({
                     ingresos: ingPeriodo, gastos: gasConsumoPeriodo, inversion: inversionPeriodo,
-                    fijos: gasFijosPeriodo, saldos: db.saldos,
+                    fijos: gasFijosPeriodo, saldos: db.saldos, huchas: db.huchas, movs: db.movs,
                     liquidez: liquidezActual, mediaGastoMensual: mediaGastoMensual
                 });
                 const mesesRunway = indicadores.colchonMeses;
@@ -2664,20 +2741,38 @@ const ctxEverest = document.getElementById('chartEverest');
             const lista = document.getElementById('lista-saldos');
             if (!lista) return;
             if (!Array.isArray(db.saldos)) db.saldos = [];
-            const resumen = resumenSaldos(db.saldos);
+            const resumen = resumenSaldos(db.saldos, db);
             document.getElementById('saldos-patrimonio').innerText = formatoEuro(resumen.patrimonio);
             document.getElementById('saldos-disponible').innerText = formatoEuro(resumen.disponible);
             const aviso = document.getElementById('saldos-aviso');
             if (!resumen.hayImportes) {
-                aviso.innerText = 'Aún no has metido importes: tu patrimonio en Inicio sigue calculándose como hasta ahora. Al meter tus saldos, pasará a ser esta suma.';
+                aviso.innerText = 'Aún no has metido importes en Bancos, Otros bancos o Fondos: tu patrimonio en Inicio sigue calculándose como hasta ahora. El Monedero ya sale solo de tus huchas y se sumará en cuanto metas esos saldos.';
                 aviso.classList.remove('hidden');
             } else aviso.classList.add('hidden');
             document.getElementById('saldos-iniciales').classList.toggle('hidden', db.saldos.length > 0);
-            lista.innerHTML = db.saldos.map(saldo => {
-                const fechaTexto = saldo.fecha
-                    ? (saldo.esFondos ? 'Última valoración: ' : 'Actualizado: ') + fechaLegible(saldo.fecha)
-                    : 'Sin actualizar todavía';
+            const tarjetas = db.saldos.slice();
+            if (tarjetas.length > 0 && !tarjetas.some(s => esSaldoMonederoAutomatico(s))) {
+                tarjetas.push({ id: '__monedero_automatico__', etiqueta: 'Monedero', esFondos: false, esMonederoAutomatico: true, saldo: 0, invertido: 0, valoracion: 0, fecha: '' });
+            }
+            let monederoMostrado = false;
+            lista.innerHTML = tarjetas.map(saldo => {
+                const esMonederoAuto = !monederoMostrado && esSaldoMonederoAutomatico(saldo);
+                if (esMonederoAuto) monederoMostrado = true;
+                const fechaTexto = esMonederoAuto
+                    ? 'Automático desde tus huchas monedero'
+                    : (saldo.fecha
+                        ? (saldo.esFondos ? 'Última valoración: ' : 'Actualizado: ') + fechaLegible(saldo.fecha)
+                        : 'Sin actualizar todavía');
                 let detalle = '';
+                if (esMonederoAuto) {
+                    const notaHuchas = resumen.cantidadHuchasMonedero > 0
+                        ? 'Suma de los saldos de tus ' + resumen.cantidadHuchasMonedero + (resumen.cantidadHuchasMonedero === 1 ? ' hucha monedero' : ' huchas monedero') + '. Cada gasto en efectivo que imputes a una hucha lo baja solo.'
+                        : 'Aún no tienes huchas monedero, así que este importe es 0. Cuando crees una y le metas fondo, saldrá aquí solo.';
+                    const notaManual = resumen.monederoManualIgnorado !== 0
+                        ? ' El importe que metiste a mano ya no cuenta, para no contarlo dos veces.'
+                        : '';
+                    detalle = `<p class="text-[12px] font-bold text-slate-500 dark:text-slate-400 mt-2">${notaHuchas}${notaManual}</p>`;
+                }
                 if (saldo.esFondos) {
                     const ev = evolucionFondos(saldo);
                     const signo = ev.diferencia > 0 ? '+' : '';
@@ -2694,14 +2789,16 @@ const ctxEverest = document.getElementById('chartEverest');
                                 <p class="font-black text-sm uppercase text-slate-800 break-words">${escapeHtml(saldo.etiqueta)}</p>
                                 <p class="text-[12px] font-bold ${saldo.esFondos ? 'text-purple-600' : 'text-slate-500 dark:text-slate-400'}">${fechaTexto}</p>
                             </div>
-                            <p class="font-black text-xl whitespace-nowrap text-slate-900">${formatoEuro(valorSaldo(saldo))}</p>
+                            <p class="font-black text-xl whitespace-nowrap text-slate-900">${formatoEuro(esMonederoAuto ? resumen.monederoAutomatico : valorSaldo(saldo))}</p>
                         </div>
                         ${detalle}
                     </div>
-                    <div class="flex border-t border-slate-100 divide-x divide-slate-100">
+                    ${esMonederoAuto
+                        ? '<div class="border-t border-slate-100 p-2.5 text-center text-[12px] font-black uppercase text-emerald-600"><i class="fas fa-wand-magic-sparkles"></i> Se actualiza solo · no se edita a mano</div>'
+                        : `<div class="flex border-t border-slate-100 divide-x divide-slate-100">
                         <button type="button" onclick="editarSaldo(${idArg(saldo.id)})" class="card-action-btn text-slate-500 hover:text-blue-600 hover:bg-white/40" aria-label="Editar saldo"><i class="fas fa-pencil-alt"></i> <span class="text-[12px] font-black uppercase">Editar</span></button>
                         <button type="button" onclick="borrarSaldo(${idArg(saldo.id)})" class="card-action-btn text-slate-500 hover:text-rose-600 hover:bg-white/40" aria-label="Borrar saldo"><i class="fas fa-trash"></i> <span class="text-[12px] font-black uppercase">Borrar</span></button>
-                    </div>
+                    </div>`}
                 </div>`;
             }).join('');
         }
@@ -2740,6 +2837,7 @@ const ctxEverest = document.getElementById('chartEverest');
         function editarSaldo(id) {
             const saldo = (db.saldos || []).find(s => String(s.id) === String(id));
             if (!saldo) return;
+            if (esSaldoMonederoAutomatico(saldo)) return notificar('El Monedero se rellena solo desde tus huchas monedero');
             idEditandoSaldo = String(id);
             document.getElementById('saldo-etiqueta').value = saldo.etiqueta;
             document.getElementById('saldo-es-fondos').checked = !!saldo.esFondos;
@@ -2769,6 +2867,7 @@ const ctxEverest = document.getElementById('chartEverest');
         function borrarSaldo(id) {
             const idx = (db.saldos || []).findIndex(saldo => String(saldo.id) === String(id));
             if (idx === -1) return;
+            if (esSaldoMonederoAutomatico(db.saldos[idx])) return notificar('El Monedero se rellena solo desde tus huchas monedero');
             const borrado = db.saldos[idx];
             if (!confirm('¿Borrar el saldo "' + borrado.etiqueta + '"?')) return;
             db.saldos.splice(idx, 1);
