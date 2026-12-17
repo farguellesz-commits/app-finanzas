@@ -1,9 +1,9 @@
-// Service worker de Mis Finanzas (V21.43)
+// Service worker de Mis Finanzas (V21.44)
 // - La página (index.html) se pide primero a la red para recibir siempre la
 //   versión nueva; si no hay conexión, se sirve la copia guardada.
 // - Los archivos propios y las librerías externas (CDN) se guardan en caché
 //   la primera vez que se descargan con conexión, para funcionar sin internet.
-const CACHE_NAME = 'finanzas-v106';
+const CACHE_NAME = 'finanzas-v107';
 const ARCHIVOS_LOCALES = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', event => {

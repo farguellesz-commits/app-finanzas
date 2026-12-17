@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.43</title>
+    <title>FINANZAS V21.44</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.43</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.44</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -1211,7 +1211,7 @@
             if (obj <= 0) return '(sin objetivo)';
             return '(' + ((Number(real) || 0) / obj * 100).toFixed(0) + '%)';
         }
-        // === Gráficos (V21.43): misma regla de gasto y mismo patrimonio
+        // === Gráficos (V21.44): misma regla de gasto y mismo patrimonio
         // que Inicio, Control y Saldos. Gasto de consumo = gasto que no es
         // inversión (apartado, no gasto) ni aportación a una hucha
         // (huchaAccion 'suma'); el gasto en efectivo imputado al monedero
@@ -2363,6 +2363,33 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
 
         // Gráficos: solo manda el periodo elegido (año/mes). La búsqueda
         // y las píldoras de Inicio no los filtran.
+        // Etiqueta de resumen (tooltip): se quita tocando fuera del
+        // gráfico y desaparece sola a los 3,5 s, para que no tape las
+        // barras en el móvil. Vale para los cuatro gráficos.
+        const cierreTooltipGrafico = {
+            id: 'cierreTooltipGrafico',
+            afterInit(chart) {
+                chart.$ocultarTooltip = () => {
+                    clearTimeout(chart.$temporizadorTooltip);
+                    chart.setActiveElements([]);
+                    if (chart.tooltip) chart.tooltip.setActiveElements([], { x: 0, y: 0 });
+                    chart.update('none');
+                };
+                chart.$toqueFueraTooltip = (evento) => {
+                    if (evento.target !== chart.canvas) chart.$ocultarTooltip();
+                };
+                document.addEventListener('pointerdown', chart.$toqueFueraTooltip, true);
+            },
+            afterEvent(chart, args) {
+                if (!chart.getActiveElements().length) return;
+                clearTimeout(chart.$temporizadorTooltip);
+                chart.$temporizadorTooltip = setTimeout(() => chart.$ocultarTooltip(), 3500);
+            },
+            beforeDestroy(chart) {
+                clearTimeout(chart.$temporizadorTooltip);
+                document.removeEventListener('pointerdown', chart.$toqueFueraTooltip, true);
+            }
+        };
         function renderCharts() {
             const periodo = mesSeleccionado;
             const esAnual = periodo.startsWith('AÑO');
@@ -2419,6 +2446,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 const colores = ['#3b82f6', '#38bdf8', '#8b5cf6', '#10b981', '#f59e0b', '#ec4899', '#64748b'];
                 charts.patrimonioSitios = new Chart(ctxPatrimonio, {
                     type: 'bar',
+                    plugins: [cierreTooltipGrafico],
                     data: {
                         labels: patrimonio.sitios.map(sitio => sitio.etiqueta),
                         datasets: [{ label: 'Patrimonio', data: patrimonio.sitios.map(sitio => sitio.importe), backgroundColor: patrimonio.sitios.map((sitio, i) => colores[i % colores.length]), borderRadius: 4 }]
@@ -2441,12 +2469,14 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             const ctxIngresosGastos = document.getElementById('chartIngresosGastos');
             if (ctxIngresosGastos && ingresosGastos.hayDatos) {
                 destruir('ingresosGastos');
-                const labelsMesesIG = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                const labelsMesesIG = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+                const nombresMesesIG = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
                 const mesResaltado = ingresosGastos.mesElegido;
                 const coloresBarra = (solido, atenuado) => labelsMesesIG.map((_, i) => (mesResaltado === null || i === mesResaltado) ? solido : atenuado);
                 const bordesBarra = (color) => labelsMesesIG.map((_, i) => i === mesResaltado ? color : 'transparent');
                 charts.ingresosGastos = new Chart(ctxIngresosGastos, {
                     type: 'bar',
+                    plugins: [cierreTooltipGrafico],
                     data: {
                         labels: labelsMesesIG,
                         datasets: [
@@ -2462,6 +2492,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                         plugins: {
                             legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
                             tooltip: { callbacks: {
+                                title: (items) => nombresMesesIG[items[0].dataIndex],
                                 label: (item) => item.dataset.label + ': ' + formatoEuro(item.parsed.y),
                                 footer: (items) => {
                                     const sobraMes = ingresosGastos.sobra[items[0].dataIndex];
@@ -2483,6 +2514,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 destruir('top5');
                 charts.top5 = new Chart(ctxTop5, {
                     type: 'bar',
+                    plugins: [cierreTooltipGrafico],
                     data: { labels: top5.categorias.map(c => c.categoria), datasets: [{ label: 'Gasto', data: top5.categorias.map(c => c.importe), backgroundColor: ['#f43f5e', '#fb7185', '#fda4af', '#fecdd3', '#ffe4e6'], borderRadius: 4 }] },
                     options: {
                         indexAxis: 'y', responsive: true, maintainAspectRatio: false,
@@ -2506,6 +2538,7 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
                 if (anterior.hayDatos) datasets.push({ label: 'Gasto ' + (parseInt(anioVista, 10) - 1), data: anterior.meses, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3 });
                 charts.interanual = new Chart(ctxInteranual, {
                     type: 'line',
+                    plugins: [cierreTooltipGrafico],
                     data: { labels: labelsMeses, datasets: datasets },
                     options: {
                         responsive: true, maintainAspectRatio: false,
