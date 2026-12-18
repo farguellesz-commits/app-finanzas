@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.44</title>
+    <title>FINANZAS V21.48</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -142,7 +142,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.44</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.48</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -222,7 +222,13 @@
             </div>
         </div>
 
-        <button id="btn-clonar" onclick="clonarFijos()" class="w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[12px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors"><i class="fas fa-copy mr-2"></i> Copiar los fijos del mes pasado</button>
+        <div class="card border-l-4 border-emerald-500 shadow-lg" id="card-resumen-frases">
+            <div class="flex items-baseline justify-between gap-2 flex-wrap">
+                <h3 id="resumen-frases-titulo" class="text-[13px] font-black uppercase text-slate-700">Tu mes en frases</h3>
+                <span id="resumen-frases-periodo" class="text-[12px] font-bold text-slate-500"></span>
+            </div>
+            <div id="resumen-frases-texto" class="space-y-1.5 mt-2"></div>
+        </div>
 
         <div class="card border-l-4 border-blue-500 shadow-lg" id="card-form">
             <div class="flex gap-2 mb-3">
@@ -1358,6 +1364,57 @@
                 subtitulo: anual ? 'Año ' + anio : etiquetaPeriodoGrafico(texto) + ', dentro del año'
             };
         }
+        // === Resumen del periodo en frases claras (V21.46) ===
+        // Mismas cifras que Inicio/Control/Gráficos: ingresos y apartados
+        // de calcularTotales, gastos con la regla de consumo (sin inversión
+        // ni aportaciones a huchas; efectivo del monedero una vez). Solo
+        // manda el periodo elegido: la búsqueda y las píldoras de Inicio
+        // no filtran esta tarjeta.
+        function resumenFrasesPeriodo(movs, periodo) {
+            const texto = String(periodo ?? '').trim();
+            const esAnual = /^AÑO[-\s]?(\d{4})$/i.test(texto);
+            const delPeriodo = movsPeriodoGrafico(movs, texto);
+            const totales = calcularTotales(delPeriodo);
+            const gastosMovs = delPeriodo.filter(esGastoConsumoGrafico);
+            const redondea = v => Math.round(v * 100) / 100;
+            const ingresos = redondea(totales.ingresos);
+            const gastos = redondea(gastosMovs.reduce((suma, m) => suma + (Number(m.valor) || 0), 0));
+            const inversion = redondea(totales.inversion);
+            const sobra = redondea(ingresos - gastos);
+            const sumas = {};
+            gastosMovs.forEach(m => {
+                const clave = Object.keys(sumas).find(k => claveNombre(k) === claveNombre(m.cat)) || m.cat;
+                sumas[clave] = (sumas[clave] || 0) + (Number(m.valor) || 0);
+            });
+            const mayor = Object.keys(sumas).sort((a, b) => sumas[b] - sumas[a])[0];
+            const categoriaMayor = mayor ? { categoria: mayor, importe: redondea(sumas[mayor]) } : null;
+            const hayDatos = ingresos > 0 || gastos > 0 || inversion > 0;
+            const cuando = esAnual ? 'este año' : 'este mes';
+            const enPeriodo = esAnual ? 'En el año ' + texto.replace(/^AÑO[-\s]?/i, '') : 'En ' + nombreMes(texto);
+            const frases = [];
+            if (!hayDatos) {
+                frases.push(esAnual ? 'Este año aún no hay movimientos apuntados.' : 'Este mes aún no hay movimientos apuntados.');
+            } else {
+                frases.push(ingresos > 0
+                    ? enPeriodo + ' han entrado ' + formatoEuroGrafico(ingresos) + '.'
+                    : (esAnual ? 'Este año aún no has apuntado ingresos.' : 'Este mes aún no has apuntado ingresos.'));
+                frases.push(gastos > 0
+                    ? 'Has gastado ' + formatoEuroGrafico(gastos) + ' en gastos de consumo.'
+                    : (esAnual ? 'Este año aún no has apuntado gastos de consumo.' : 'Este mes aún no has apuntado gastos de consumo.'));
+                if (sobra > 0) frases.push('Te quedan ' + formatoEuroGrafico(sobra) + ' de disponible: es lo que sobra.');
+                else if (sobra < 0) frases.push('Te faltan ' + formatoEuroGrafico(Math.abs(sobra)) + ': has gastado más de lo que ha entrado ' + cuando + '.');
+                else frases.push('Lo que ha entrado y lo gastado se compensan: no sobra nada.');
+                if (categoriaMayor) frases.push('Donde más has gastado es en ' + categoriaMayor.categoria + ': ' + formatoEuroGrafico(categoriaMayor.importe) + '.');
+                if (inversion > 0) frases.push('Y has apartado ' + formatoEuroGrafico(inversion) + ' en inversión, que no cuenta como gasto.');
+            }
+            return {
+                titulo: esAnual ? 'Tu año en frases' : 'Tu mes en frases',
+                periodo: etiquetaPeriodoGrafico(texto),
+                esAnual: esAnual, hayDatos: hayDatos,
+                ingresos: ingresos, gastos: gastos, inversion: inversion, sobra: sobra,
+                categoriaMayor: categoriaMayor, frases: frases
+            };
+        }
         // Mapa diario de un mes (AAAA-MM). hoyISO permite probar los días
         // futuros sin depender del reloj.
         function gastoDiarioGrafico(movs, periodoMes, hoyISO) {
@@ -1388,6 +1445,60 @@
             if (d.futuro) return etiqueta + ': aún no ha llegado';
             if (!d.importe) return etiqueta + ': sin gasto';
             return etiqueta + ': ' + formatoEuroGrafico(d.importe);
+        }
+        // === Exportación en el formato acumulado de Fernando (V21.47) ===
+        // Cabeceras exactas de su Excel acumulado desde 2018, para pegar
+        // sin adaptar: Fecha, Tipo, Categoría, Concepto, Forma de Pago,
+        // Importe (con signo), Ingreso y Gasto (en positivo, la otra en
+        // blanco), como le viene bien para Data Studio.
+        // Criterio único decidido por Fernando (V21.48): Categoría y
+        // Concepto salen siempre en MAYÚSCULAS y SIN ACENTOS, como en la
+        // app y en el Excel de importación, para que Data Studio no trate
+        // Pensión, Pension y pensión como cosas distintas. Tipo, Forma de
+        // Pago y cabeceras conservan la grafía de su acumulado.
+        const CABECERAS_EXPORTACION_ACUMULADO = ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Forma de Pago', 'Importe', 'Ingreso', 'Gasto'];
+        function textoExportacionAcumulado(texto) {
+            return aTexto(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ').trim().toUpperCase();
+        }
+        function formaPagoExportacion(pago) {
+            const clave = textoNorm(pago);
+            if (clave === 'BANCO') return 'Banco';
+            if (clave === 'CREDITO') return 'Crédito';
+            if (clave === 'TRANSFERENCIA') return 'Transferencia';
+            if (clave === 'BIZUM') return 'Bizum';
+            // Sin pago u otro valor: la app ya trata lo que no tiene pago
+            // como EFECTIVO al guardar e importar, así que se exporta igual.
+            return 'Efectivo';
+        }
+        // Filas listas para la hoja: la fecha va como fecha de verdad (la
+        // hoja le pone formato dd/mm/aaaa), los importes como números y
+        // la columna que no toca en blanco (null), nunca cero. Los
+        // movimientos se exportan tal cual existen, ordenados por fecha:
+        // la inversión como Gasto apartado, los gastos en efectivo
+        // imputados a su hucha y el ingreso al monedero, sin duplicar
+        // ni inventar ninguno y sin columna de hucha.
+        function filasExportacionAcumulado(movs) {
+            const redondea = v => Math.round(v * 100) / 100;
+            const filas = [CABECERAS_EXPORTACION_ACUMULADO.slice()];
+            (movs || []).slice()
+                .sort((a, b) => String(a && a.fecha || '').localeCompare(String(b && b.fecha || '')))
+                .forEach(m => {
+                    if (!m || !esFechaISOValida(m.fecha)) return;
+                    const valor = redondea(Math.abs(Number(m.valor) || 0));
+                    const esIngreso = textoNorm(m.tipo).startsWith('INGRESO');
+                    filas.push([
+                        new Date(Number(m.fecha.slice(0, 4)), Number(m.fecha.slice(5, 7)) - 1, Number(m.fecha.slice(8, 10))),
+                        esIngreso ? 'Ingreso' : 'Gasto',
+                        textoExportacionAcumulado(m.cat ?? m.categoria),
+                        textoExportacionAcumulado(m.con ?? m.concepto),
+                        formaPagoExportacion(m.pago),
+                        esIngreso ? valor : -valor,
+                        esIngreso ? valor : null,
+                        esIngreso ? null : valor
+                    ]);
+                });
+            return filas;
         }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
@@ -1551,9 +1662,19 @@
         return;
     }
 
+    // Formato acumulado de Fernando: 8 columnas exactas, fecha Excel
+    // dd/mm/aaaa, Importe con signo e Ingreso/Gasto en positivo con la
+    // otra en blanco, para pegar en su acumulado sin adaptar nada.
+    const filas = filasExportacionAcumulado(datos);
+    const hoja = XLSX.utils.aoa_to_sheet(filas, { cellDates: true });
+    for (let f = 1; f < filas.length; f++) {
+        const celda = hoja[XLSX.utils.encode_cell({ r: f, c: 0 })];
+        if (celda) celda.z = 'dd/mm/yyyy';
+    }
+    hoja['!cols'] = [{ wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 24 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(datos), "Movimientos");
-    XLSX.writeFile(wb, nombreArchivo);
+    XLSX.utils.book_append_sheet(wb, hoja, "Movimientos");
+    XLSX.writeFile(wb, nombreArchivo, { cellDates: true });
 }
 
 let importacionPendiente = null;
@@ -1754,23 +1875,6 @@ function importarDatosExcel(e) {
             document.getElementById('btn-guardar').className = "w-full bg-slate-900 text-white py-3 rounded-xl font-black text-xs uppercase mt-2 shadow-lg";
             document.getElementById('btn-cancelar').classList.add('hidden');
         }
-        function clonarFijos() {
-            if (mesSeleccionado.startsWith('AÑO')) return notificar("Esto solo se puede hacer en un mes concreto, no en la vista de todo el año.", null, 4000);
-            let [anio, mes] = mesSeleccionado.split('-').map(Number);
-            mes -= 1;
-            if (mes === 0) { mes = 12; anio -= 1; }
-            const mesPasado = `${anio}-${String(mes).padStart(2, '0')}`;
-
-            const prevs = db.movs.filter(m => m.fecha.startsWith(mesPasado) && m.fijo);
-            if (!prevs.length) return notificar(`En ${nombreMes(mesPasado)} no hay movimientos fijos para copiar.`, null, 4000);
-            const actuals = db.movs.filter(m => m.fecha.startsWith(mesSeleccionado) && m.fijo);
-            const clones = prevs.filter(m => !actuals.some(a => claveNombre(a.cat) === claveNombre(m.cat) && claveNombre(a.con) === claveNombre(m.con) && Math.abs(a.valor - m.valor) < 0.1))
-                .map(m => ({ ...m, id: nuevoId(), fecha: mesSeleccionado + "-01", nota: "" }));
-            if (!clones.length) return notificar(`Los fijos de ${nombreMes(mesPasado)} ya están copiados en este mes.`, null, 4000);
-            if (!guardarCopiaAutomatica('antes de copiar los fijos del mes pasado')) return;
-            db.movs.push(...clones);
-            if (save()) notificar(`Copiados ${clones.length} fijo(s) de ${nombreMes(mesPasado)} a ${nombreMes(mesSeleccionado)}`, null, 4000);
-        }        
         function toggleAllBulk(checkbox) {
             const cbs = document.querySelectorAll('.bulk-cb');
             cbs.forEach(cb => cb.checked = checkbox.checked);
@@ -1837,7 +1941,6 @@ function importarDatosExcel(e) {
             let movs = [];
             if(isGlobalSearch) { movs = db.movs; document.getElementById('label-acumulado').innerText = "TODOS LOS MESES"; document.getElementById('label-acumulado').className = "text-[12px] text-blue-500 font-bold uppercase mt-2"; } 
             else { movs = mesSeleccionado.startsWith('AÑO') ? db.movs.filter(m => m.fecha.startsWith(mesSeleccionado.split('-')[1])) : db.movs.filter(m => m.fecha.startsWith(mesSeleccionado)); document.getElementById('label-acumulado').innerText = "TODO EL AÑO"; document.getElementById('label-acumulado').className = mesSeleccionado.startsWith('AÑO') ? "text-[12px] text-yellow-500 font-bold uppercase mt-2" : "hidden"; }
-            document.getElementById('btn-clonar').className = (mesSeleccionado.startsWith('AÑO') || isGlobalSearch) ? "hidden" : "w-full bg-blue-100 text-blue-700 py-2.5 rounded-xl text-[12px] font-black uppercase mb-4 border border-blue-200 hover:bg-blue-200 transition-colors";
             
            window.filtroRapidoMuro = window.filtroRapidoMuro || 'TODOS';
         if (!window.setFiltroRapido) {
@@ -1961,6 +2064,13 @@ function importarDatosExcel(e) {
             } else { document.getElementById('oraculo-text').classList.add('hidden'); }
 
             document.getElementById('sum-ing-fijo').innerText = iF.toFixed(0)+"€"; document.getElementById('sum-ing-var').innerText = iV.toFixed(0)+"€"; document.getElementById('sum-ing-extra').innerText = iE.toFixed(0)+"€"; document.getElementById('sum-gas-fijo').innerText = gF.toFixed(0)+"€"; document.getElementById('sum-gas-var').innerText = gV.toFixed(0)+"€"; document.getElementById('sum-gas-extra').innerText = gE.toFixed(0)+"€";
+
+            // Tarjeta resumen en frases: solo el periodo elegido, sin la
+            // búsqueda ni las píldoras de Inicio.
+            const resumenFrases = resumenFrasesPeriodo(db.movs, mesSeleccionado);
+            document.getElementById('resumen-frases-titulo').innerText = resumenFrases.titulo;
+            document.getElementById('resumen-frases-periodo').innerText = resumenFrases.periodo;
+            document.getElementById('resumen-frases-texto').innerHTML = resumenFrases.frases.map(f => '<p class="text-[13px] leading-relaxed text-slate-700">' + escapeHtml(f) + '</p>').join('');
 
             renderFijosTimeline(movs); 
 
