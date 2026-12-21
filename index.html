@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FINANZAS V21.48</title>
+    <title>FINANZAS V21.50</title>
     
     <script>
         // Tema recordado: se aplica antes de pintar para evitar el parpadeo.
@@ -16,9 +16,14 @@
             }
         } catch (e) { /* sin almacenamiento: tema claro por defecto */ }
     </script>
+    <script>
+        // PIN de acceso (V21.49): si hay PIN creado, la pantalla de bloqueo
+        // tapa la app desde antes de pintar, para que no se vean cifras.
+        try { if (localStorage.getItem('FINANZAS_PIN')) document.documentElement.classList.add('pin-bloqueado'); } catch (e) { /* sin almacenamiento: sin bloqueo */ }
+    </script>
     <link rel="manifest" href="./manifest.json">
-    <meta name="theme-color" content="#1e293b">
-    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="theme-color" content="#10193f">
+    <link rel="apple-touch-icon" href="icon.svg">
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script> tailwind.config = { darkMode: 'class' } </script>
@@ -132,9 +137,44 @@
         html.dark .toast-msg { border: 1px solid #334155; }
         html.dark .card-action-btn:hover { background-color: rgba(255, 255, 255, 0.06); }
 
+        /* === PIN de acceso (V21.49) === */
+        #pantalla-bloqueo { display: none; }
+        html.pin-bloqueado #pantalla-bloqueo { display: flex; }
+        html.pin-bloqueado { overflow: hidden; }
+        .tecla-pin { background: white; border: 1px solid #e2e8f0; color: #1e293b; font-weight: 900; font-size: 24px; padding: 16px 0; border-radius: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .tecla-pin:active { background: #e2e8f0; }
+        html.dark .tecla-pin { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+        html.dark .tecla-pin:active { background: #334155; }
     </style>
 </head>
 <body class="light">
+
+    <div id="pantalla-bloqueo" class="fixed inset-0 z-[200] bg-slate-100 dark:bg-slate-950 flex-col items-center justify-center p-6 text-center">
+        <div class="w-full max-w-xs mx-auto">
+            <i class="fas fa-lock text-4xl text-blue-600 mb-3"></i>
+            <h2 class="font-black text-xl uppercase text-slate-800 dark:text-slate-100 mb-1">Mis Finanzas</h2>
+            <p class="text-[13px] font-bold text-slate-600 dark:text-slate-300 mb-4">Introduce tu PIN para ver tus cifras.</p>
+            <form onsubmit="intentarEntrarPin(); return false;">
+                <input type="password" id="pin-entrada" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="PIN de acceso" placeholder="• • • •" class="text-center !text-2xl font-black tracking-[0.4em] !h-14 mb-3">
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                    <button type="button" onclick="teclaPin('1')" class="tecla-pin">1</button>
+                    <button type="button" onclick="teclaPin('2')" class="tecla-pin">2</button>
+                    <button type="button" onclick="teclaPin('3')" class="tecla-pin">3</button>
+                    <button type="button" onclick="teclaPin('4')" class="tecla-pin">4</button>
+                    <button type="button" onclick="teclaPin('5')" class="tecla-pin">5</button>
+                    <button type="button" onclick="teclaPin('6')" class="tecla-pin">6</button>
+                    <button type="button" onclick="teclaPin('7')" class="tecla-pin">7</button>
+                    <button type="button" onclick="teclaPin('8')" class="tecla-pin">8</button>
+                    <button type="button" onclick="teclaPin('9')" class="tecla-pin">9</button>
+                    <button type="button" onclick="borrarTeclaPin()" aria-label="Borrar último dígito" class="tecla-pin !text-[13px] uppercase">Borrar</button>
+                    <button type="button" onclick="teclaPin('0')" class="tecla-pin">0</button>
+                    <button type="submit" class="bg-blue-600 text-white font-black text-[14px] uppercase rounded-2xl shadow py-4">Entrar</button>
+                </div>
+            </form>
+            <p id="pin-mensaje" class="text-[13px] font-bold text-rose-600 min-h-[20px]"></p>
+            <p class="text-[12px] font-bold text-slate-500 dark:text-slate-400 mt-2">El PIN protege la vista de tus cifras. No cifra tus datos.</p>
+        </div>
+    </div>
 
     <div id="toast-container"><div class="toast-msg"><i class="fas fa-check-circle text-emerald-400"></i> <span id="toast-text">Acción realizada</span> <button id="toast-undo" onclick="ejecutarDeshacer()" class="hidden" style="display:none;pointer-events:auto;background:#3b82f6;color:white;border:none;border-radius:50px;padding:6px 14px;font-size:12px;font-weight:900;text-transform:uppercase;cursor:pointer;min-height:36px;">Deshacer</button></div></div>
 
@@ -142,7 +182,7 @@
         <div class="flex items-center gap-2">
             <button onclick="toggleTheme()" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema claro/oscuro" class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-yellow-400"><i id="theme-icon" class="fas fa-moon"></i></button>
             <div>
-                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.48</h1>
+                <h1 class="font-black italic text-xl uppercase text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400 leading-none">V21.50</h1>
                 <p id="mes-header" class="text-[11px] text-slate-400 font-bold uppercase tracking-normal whitespace-nowrap"></p>
             </div>
         </div>
@@ -526,6 +566,38 @@
         <button onclick="restaurarCopiaAutomatica()" class="w-full bg-blue-600 text-white py-2.5 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700 transition-colors">
             <i class="fas fa-history mr-2"></i> Restaurar copia automática
         </button>
+    </div>
+
+    <!-- Bloque Seguridad: PIN de acceso (V21.49) -->
+    <p class="text-[12px] font-black text-slate-500 dark:text-slate-400 uppercase text-center mb-4 border-t border-slate-200 pt-4">- Seguridad -</p>
+    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-6">
+        <p class="text-[12px] font-bold text-slate-600 mb-2">Un PIN de 4 a 6 dígitos protege la vista de tus cifras si alguien coge tu móvil desbloqueado. No cifra tus datos: la protección de verdad sigue siendo el bloqueo del móvil. Con PIN creado, se pide al abrir la app y tras 5 minutos sin usarla. El PIN no va en el Backup Total.</p>
+        <p id="pin-estado" class="text-[12px] font-black text-slate-700 mb-3">Todavía no tienes PIN: la app se abre como hasta ahora.</p>
+        <div class="flex gap-2">
+            <button id="btn-pin-crear" onclick="abrirFormularioPin('crear')" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700 transition-colors"><i class="fas fa-lock mr-1"></i> Crear PIN de acceso</button>
+            <button id="btn-pin-cambiar" onclick="abrirFormularioPin('cambiar')" class="hidden flex-1 bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700 transition-colors">Cambiar PIN</button>
+            <button id="btn-pin-quitar" onclick="abrirFormularioPin('quitar')" class="hidden flex-1 bg-slate-200 text-slate-600 py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-slate-300 transition-colors">Quitar PIN</button>
+        </div>
+        <div id="panel-pin" class="hidden mt-3 bg-white rounded-xl border border-slate-100 p-3">
+            <p id="pin-form-titulo" class="text-[13px] font-black uppercase text-slate-700 mb-3">Crear PIN de acceso</p>
+            <div id="campo-pin-actual" class="hidden mb-2">
+                <label for="pin-actual" class="block text-[12px] font-black uppercase text-slate-500 mb-1">PIN actual</label>
+                <input type="password" id="pin-actual" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="text-center !text-lg font-black tracking-[0.3em]">
+            </div>
+            <div id="campo-pin-nuevo" class="mb-2">
+                <label for="pin-nuevo" class="block text-[12px] font-black uppercase text-slate-500 mb-1">PIN nuevo (4 a 6 dígitos)</label>
+                <input type="password" id="pin-nuevo" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="text-center !text-lg font-black tracking-[0.3em]">
+            </div>
+            <div id="campo-pin-repetir" class="mb-2">
+                <label for="pin-repetir" class="block text-[12px] font-black uppercase text-slate-500 mb-1">Repite el PIN nuevo</label>
+                <input type="password" id="pin-repetir" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="text-center !text-lg font-black tracking-[0.3em]">
+            </div>
+            <p id="pin-form-mensaje" class="text-[12px] font-bold text-rose-600 min-h-[18px] mb-2"></p>
+            <div class="flex gap-2">
+                <button onclick="cerrarFormularioPin()" class="flex-1 bg-slate-100 text-slate-700 py-3 rounded-xl font-black text-[12px] uppercase">Cancelar</button>
+                <button id="btn-pin-guardar" onclick="guardarFormularioPin()" class="flex-1 bg-blue-600 text-white py-3 rounded-xl font-black text-[12px] uppercase shadow hover:bg-blue-700">Guardar PIN</button>
+            </div>
+        </div>
     </div>
 
     <!-- Bloque 3: Zona de Peligro -->
@@ -1499,6 +1571,82 @@
                     ]);
                 });
             return filas;
+        }
+        // === PIN de acceso (V21.49) ===
+        // Barrera de vista ante quien coja el móvil desbloqueado: no cifra
+        // los datos ni sustituye el bloqueo del móvil. El PIN nunca se
+        // guarda en claro: se guarda su huella SHA-256 con una sal al azar,
+        // en una clave propia fuera de la db, así que el Backup Total no
+        // lo contiene ni lo restaura y borrar movimientos no lo quita.
+        // Si se borran los datos del sitio se van el PIN y también los
+        // datos: por eso el Backup Total sigue siendo la red de seguridad.
+        const PIN_MIN_DIGITOS = 4;
+        const PIN_MAX_DIGITOS = 6;
+        const PIN_INACTIVIDAD_MS = 5 * 60 * 1000;
+        function esPinValido(pin) { return typeof pin === 'string' && /^\d{4,6}$/.test(pin); }
+        function validarNuevoPin(pin, repeticion) {
+            if (!esPinValido(pin)) return { ok: false, error: 'El PIN debe tener entre 4 y 6 dígitos, solo números. No se ha guardado nada.' };
+            if (pin !== repeticion) return { ok: false, error: 'Los dos PIN no coinciden. No se ha guardado nada; inténtalo otra vez.' };
+            return { ok: true, error: '' };
+        }
+        // SHA-256 en JS puro y síncrono (la Web Crypto es asíncrona y
+        // complicaría cada comprobación; para una barrera de vista basta
+        // y sobra). Verificado contra los vectores conocidos en pruebas.
+        function sha256Hex(texto) {
+            const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+            let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            const utf8 = unescape(encodeURIComponent(String(texto)));
+            const bytes = [];
+            for (let i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i) & 0xff);
+            const bits = bytes.length * 8;
+            bytes.push(0x80);
+            while (bytes.length % 64 !== 56) bytes.push(0);
+            for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bits / Math.pow(2, i * 8)) & 0xff);
+            const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+            const w = new Array(64);
+            for (let bloque = 0; bloque < bytes.length; bloque += 64) {
+                for (let t = 0; t < 16; t++) w[t] = (bytes[bloque + t * 4] << 24) | (bytes[bloque + t * 4 + 1] << 16) | (bytes[bloque + t * 4 + 2] << 8) | bytes[bloque + t * 4 + 3];
+                for (let t = 16; t < 64; t++) {
+                    const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+                    const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+                    w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+                }
+                let a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+                for (let t = 0; t < 64; t++) {
+                    const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                    const ch = (e & f) ^ (~e & g);
+                    const t1 = (h + S1 + ch + K[t] + w[t]) | 0;
+                    const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) | 0;
+                    h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+                }
+                H = [(H[0] + a) | 0, (H[1] + b) | 0, (H[2] + c) | 0, (H[3] + d) | 0, (H[4] + e) | 0, (H[5] + f) | 0, (H[6] + g) | 0, (H[7] + h) | 0];
+            }
+            return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+        }
+        function hashPinConSal(pin, sal) { return sha256Hex(String(sal) + ':' + String(pin)); }
+        function crearRegistroPin(pin, sal) { return { v: 1, sal: String(sal), hash: hashPinConSal(pin, sal) }; }
+        function esRegistroPinValido(r) {
+            return !!r && r.v === 1 && typeof r.sal === 'string' && r.sal.length >= 8 &&
+                typeof r.hash === 'string' && /^[0-9a-f]{64}$/.test(r.hash);
+        }
+        function comprobarPin(pin, registro) {
+            if (!esPinValido(pin) || !esRegistroPinValido(registro)) return false;
+            const calculado = hashPinConSal(pin, registro.sal);
+            let diferencia = 0;
+            for (let i = 0; i < calculado.length; i++) diferencia |= calculado.charCodeAt(i) ^ registro.hash.charCodeAt(i);
+            return diferencia === 0;
+        }
+        // Tras 5 fallos seguidos, espera creciente (10 s, 20 s... hasta
+        // 60 s) sin bloquear nunca de forma permanente.
+        function esperaTrasFallosPin(fallos) {
+            if (!Number.isFinite(fallos) || fallos < 5) return 0;
+            return Math.min(60000, 10000 * Math.pow(2, fallos - 5));
+        }
+        function debeBloquearPin(ultimaActividad, ahora, limiteMs) {
+            const limite = Number.isFinite(limiteMs) && limiteMs > 0 ? limiteMs : PIN_INACTIVIDAD_MS;
+            return Number.isFinite(ultimaActividad) && Number.isFinite(ahora) && (ahora - ultimaActividad) >= limite;
         }
         // === FASE1-CORE-FIN ===
         const DB_KEY = 'FINANZAS_MASTER_DB_V1';
@@ -3228,9 +3376,190 @@ window.filtroHuchas = window.filtroHuchas || 'ACTIVAS';
             });
             else { db.saldos.splice(idx, 0, borrado); renderSaldos(); }
         }
-        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='saldos') renderSaldos(); if(t==='control') renderControl(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); } }
+        // === PIN de acceso: pantalla de bloqueo y Ajustes (V21.49) ===
+        const CLAVE_PIN = 'FINANZAS_PIN';
+        let pinBloqueadoAhora = false;
+        let pinUltimaActividad = Date.now();
+        let pinTemporizador = null;
+        let pinOcultaDesde = null;
+        let pinFallosSeguidos = 0;
+        let pinEsperaHasta = 0;
+        let pinEsperandoArchivo = false;
+        let pinModoFormulario = null;
+        function leerRegistroPin() {
+            try {
+                const crudo = localStorage.getItem(CLAVE_PIN);
+                if (!crudo) return null;
+                const registro = JSON.parse(crudo);
+                return esRegistroPinValido(registro) ? registro : null;
+            } catch (e) { return null; }
+        }
+        function hayPinCreado() { return !!leerRegistroPin(); }
+        function generarSalPin() {
+            try {
+                const a = new Uint8Array(16);
+                crypto.getRandomValues(a);
+                return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+            } catch (e) {
+                let s = '';
+                for (let i = 0; i < 32; i++) s += Math.floor(Math.random() * 16).toString(16);
+                return s;
+            }
+        }
+        function guardarPinNuevo(pin) {
+            try { localStorage.setItem(CLAVE_PIN, JSON.stringify(crearRegistroPin(pin, generarSalPin()))); return true; }
+            catch (e) { return false; }
+        }
+        function mensajeBloqueoPin(texto) { const el = document.getElementById('pin-mensaje'); if (el) el.textContent = texto || ''; }
+        function mostrarBloqueoPin() {
+            if (!hayPinCreado()) return;
+            pinBloqueadoAhora = true;
+            document.documentElement.classList.add('pin-bloqueado');
+            const inp = document.getElementById('pin-entrada');
+            if (inp) inp.value = '';
+            mensajeBloqueoPin('');
+        }
+        function ocultarBloqueoPin() {
+            pinBloqueadoAhora = false;
+            pinFallosSeguidos = 0;
+            pinEsperaHasta = 0;
+            document.documentElement.classList.remove('pin-bloqueado');
+            registrarActividadPin();
+        }
+        function teclaPin(digito) {
+            if (Date.now() < pinEsperaHasta) return;
+            const inp = document.getElementById('pin-entrada');
+            if (inp && inp.value.length < PIN_MAX_DIGITOS) inp.value += digito;
+        }
+        function borrarTeclaPin() {
+            const inp = document.getElementById('pin-entrada');
+            if (inp) inp.value = inp.value.slice(0, -1);
+        }
+        function intentarEntrarPin() {
+            const ahora = Date.now();
+            if (ahora < pinEsperaHasta) {
+                mensajeBloqueoPin('Espera ' + Math.ceil((pinEsperaHasta - ahora) / 1000) + ' segundos antes de volver a intentarlo.');
+                return;
+            }
+            const inp = document.getElementById('pin-entrada');
+            const pin = inp ? inp.value : '';
+            if (comprobarPin(pin, leerRegistroPin())) {
+                if (inp) inp.value = '';
+                ocultarBloqueoPin();
+                return;
+            }
+            pinFallosSeguidos++;
+            if (inp) inp.value = '';
+            const espera = esperaTrasFallosPin(pinFallosSeguidos);
+            if (espera > 0) {
+                pinEsperaHasta = ahora + espera;
+                mensajeBloqueoPin('PIN incorrecto. Espera ' + Math.ceil(espera / 1000) + ' segundos antes de volver a intentarlo. Tus datos no se han tocado.');
+            } else {
+                mensajeBloqueoPin('PIN incorrecto. Inténtalo otra vez. Tus datos no se han tocado.');
+            }
+        }
+        function programarBloqueoPin() {
+            if (pinTemporizador) clearTimeout(pinTemporizador);
+            pinTemporizador = null;
+            if (pinBloqueadoAhora || !hayPinCreado()) return;
+            pinTemporizador = setTimeout(() => {
+                if (!pinBloqueadoAhora && debeBloquearPin(pinUltimaActividad, Date.now())) mostrarBloqueoPin();
+                else programarBloqueoPin();
+            }, PIN_INACTIVIDAD_MS);
+        }
+        function registrarActividadPin() { pinUltimaActividad = Date.now(); programarBloqueoPin(); }
+        function alCambiarVisibilidadPin() {
+            if (document.hidden) { pinOcultaDesde = Date.now(); return; }
+            const desde = pinOcultaDesde;
+            pinOcultaDesde = null;
+            // Volver del selector de archivos no bloquea: elegir un Excel
+            // o una copia puede llevar su tiempo y no debe interrumpirse.
+            if (pinEsperandoArchivo) { pinEsperandoArchivo = false; registrarActividadPin(); return; }
+            if (!pinBloqueadoAhora && hayPinCreado() && desde && debeBloquearPin(desde, Date.now())) mostrarBloqueoPin();
+            else if (!pinBloqueadoAhora) registrarActividadPin();
+        }
+        function renderSeguridadPin() {
+            const tiene = hayPinCreado();
+            const estado = document.getElementById('pin-estado');
+            if (estado) estado.textContent = tiene
+                ? 'Tienes un PIN creado: se pide al abrir la app y tras 5 minutos sin usarla.'
+                : 'Todavía no tienes PIN: la app se abre como hasta ahora.';
+            const crear = document.getElementById('btn-pin-crear');
+            const cambiar = document.getElementById('btn-pin-cambiar');
+            const quitar = document.getElementById('btn-pin-quitar');
+            if (crear) crear.classList.toggle('hidden', tiene);
+            if (cambiar) cambiar.classList.toggle('hidden', !tiene);
+            if (quitar) quitar.classList.toggle('hidden', !tiene);
+        }
+        function mensajeFormularioPin(texto) { const el = document.getElementById('pin-form-mensaje'); if (el) el.textContent = texto || ''; }
+        function abrirFormularioPin(modo) {
+            pinModoFormulario = modo;
+            const panel = document.getElementById('panel-pin');
+            if (panel) panel.classList.remove('hidden');
+            const titulo = document.getElementById('pin-form-titulo');
+            if (titulo) titulo.textContent = modo === 'crear' ? 'Crear PIN de acceso' : (modo === 'cambiar' ? 'Cambiar PIN' : 'Quitar PIN');
+            const campoActual = document.getElementById('campo-pin-actual');
+            const campoNuevo = document.getElementById('campo-pin-nuevo');
+            const campoRepetir = document.getElementById('campo-pin-repetir');
+            if (campoActual) campoActual.classList.toggle('hidden', modo === 'crear');
+            if (campoNuevo) campoNuevo.classList.toggle('hidden', modo === 'quitar');
+            if (campoRepetir) campoRepetir.classList.toggle('hidden', modo === 'quitar');
+            ['pin-actual', 'pin-nuevo', 'pin-repetir'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            mensajeFormularioPin('');
+            const guardar = document.getElementById('btn-pin-guardar');
+            if (guardar) guardar.textContent = modo === 'crear' ? 'Guardar PIN' : (modo === 'cambiar' ? 'Cambiar PIN' : 'Quitar PIN');
+        }
+        function cerrarFormularioPin() {
+            pinModoFormulario = null;
+            const panel = document.getElementById('panel-pin');
+            if (panel) panel.classList.add('hidden');
+            ['pin-actual', 'pin-nuevo', 'pin-repetir'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            mensajeFormularioPin('');
+        }
+        function guardarFormularioPin() {
+            const modo = pinModoFormulario;
+            if (!modo) return;
+            const valor = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+            if (modo !== 'crear' && !comprobarPin(valor('pin-actual'), leerRegistroPin())) {
+                mensajeFormularioPin('El PIN actual no es correcto. No se ha cambiado nada.');
+                return;
+            }
+            if (modo === 'quitar') {
+                if (!confirm('¿Quitar el PIN de acceso?\n\nLa app se abrirá sin pedir PIN, como antes. Tus datos no se tocan.')) return;
+                try { localStorage.removeItem(CLAVE_PIN); }
+                catch (e) { mensajeFormularioPin('No se ha podido quitar el PIN: el almacenamiento no está disponible.'); return; }
+                cerrarFormularioPin();
+                renderSeguridadPin();
+                notificar('PIN quitado');
+                return;
+            }
+            const validacion = validarNuevoPin(valor('pin-nuevo'), valor('pin-repetir'));
+            if (!validacion.ok) { mensajeFormularioPin(validacion.error); return; }
+            if (!guardarPinNuevo(valor('pin-nuevo'))) {
+                mensajeFormularioPin('No se ha podido guardar el PIN: el almacenamiento no está disponible.');
+                return;
+            }
+            cerrarFormularioPin();
+            renderSeguridadPin();
+            registrarActividadPin();
+            notificar(modo === 'crear' ? 'PIN creado' : 'PIN cambiado');
+        }
+        function iniciarPinAcceso() {
+            ['pointerdown', 'keydown', 'touchstart'].forEach(evento => {
+                document.addEventListener(evento, () => { if (!pinBloqueadoAhora) registrarActividadPin(); }, { passive: true });
+            });
+            document.addEventListener('visibilitychange', alCambiarVisibilidadPin);
+            document.querySelectorAll('input[type="file"]').forEach(inp => {
+                inp.addEventListener('click', () => { pinEsperandoArchivo = true; });
+                inp.addEventListener('change', () => { pinEsperandoArchivo = false; registrarActividadPin(); });
+            });
+            renderSeguridadPin();
+            if (hayPinCreado()) mostrarBloqueoPin();
+            else { document.documentElement.classList.remove('pin-bloqueado'); registrarActividadPin(); }
+        }
+        function showTab(t) { document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); document.getElementById(t).classList.add('active'); document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active')); document.getElementById('nav-'+t).classList.add('nav-active'); if(t==='graficos') { actualizarUI(); } if(t==='huchas') renderHuchas(); if(t==='saldos') renderSaldos(); if(t==='control') renderControl(); if(t==='config') { renderPresupuestos(); actualizarInfoCopiaAuto(); renderSeguridadPin(); } }
 
-     checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); cancelarEditSaldo(); setTipoMuro(leerUltimoTipo()); actualizarUI(); renderSaldos(); actualizarInfoCopiaAuto();
+     checkLogic('init'); document.getElementById('in-fecha').value = fechaHoyISO(); cancelarEditSaldo(); setTipoMuro(leerUltimoTipo()); actualizarUI(); renderSaldos(); actualizarInfoCopiaAuto(); iniciarPinAcceso();
      if (avisoArranque) setTimeout(() => alert('⚠️ ' + avisoArranque), 600);
       const d = new Date(); if(d.getDate() === 1 || d.getDate() === 15) { setTimeout(() => notificar("⚠️ Recuerda descargar tu Backup Total", null, 4000), 3000); }
     </script> <!-- 🔥 ESTA ES LA LÍNEA QUE FALTABA 🔥 -->
